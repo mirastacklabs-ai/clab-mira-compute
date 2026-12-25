@@ -4,8 +4,8 @@
 
 DOCKER      ?= docker --context colima
 # Where labs run; the node image must be there.
-LAB_DOCKER  ?= docker --context colima-mira
-LAB_CONTEXT ?= colima-mira
+LAB_DOCKER  ?= docker --context colima-mira-lab
+LAB_CONTEXT ?= colima-mira-lab
 # core's home for validate and verify. Not MIRA_LAB_HOME on purpose: the real ~/.mira-lab is never used.
 LAB_HOME    ?= $(CURDIR)/.dev/home
 
@@ -36,7 +36,7 @@ SYNC_M8 := m1-process-lifecycle:src/Makefile m2-zombies:src/m2-spawner.c m2-zomb
 
 .DEFAULT_GOAL := help
 .PHONY: help lint lint-md lint-sh lint-yaml version-check contract-check sync-m8 sync-m8-check validate dev-mira \
-        image image-smoke course.tar.gz verify
+        image image-smoke course.tar.gz verify tutor-smoke
 
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z0-9_.-]+:.*## /{printf "  \033[36m%-15s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
@@ -110,3 +110,6 @@ course.tar.gz: ## Package the course
 verify: dev-mira ## Replay every lab (start, check, solution, check, destroy)
 	MIRA_LAB_HOME="$(LAB_HOME)" $(MIRA) course add ./
 	MIRA_LAB_HOME="$(LAB_HOME)" MIRA_DOCKER_CONTEXT=$(LAB_CONTEXT) $(MIRA) lab verify --all --course compute --verbose
+
+tutor-smoke: dev-mira ## Drive the tutor (mira mcp) through m1, with no model
+	MIRA_LAB_HOME="$(LAB_HOME)/tutor-smoke" MIRA=$(MIRA) CTX=$(LAB_CONTEXT) sh tools/tutor-smoke.sh
