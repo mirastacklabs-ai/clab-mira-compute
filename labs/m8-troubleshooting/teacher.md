@@ -59,7 +59,7 @@ Share of good samples over 300 x 1 s; the bound is 90, so 30 may be bad. A sampl
 at most 5 s old, the api ran in that second and waited for a CPU at most 2 times as long as it ran, no zombie of 2 s
 or more exists, TERM is not ignored and the three services run. `NA` unless the monitor named by `pid=` in
 `/run/m8/slo` is running, is at least 300 s old, and its 300-line ring gives the same share. Broken, or with one or
-two of the three faults fixed: 0. Fixed: 100.
+two of the three faults fixed: 0. Fixed: 100 (arm64).
 
 Wait time / run time per second, arm64, 3 runs of 60 s each:
 
@@ -67,7 +67,7 @@ Wait time / run time per second, arm64, 3 runs of 60 s each:
 |---|---|
 | fault | 114 to 2404 (some seconds with no run at all) |
 | weight 1 | 0.22 to 0.30 |
-| moved to CPU 0 | 0.00 to 0.44 |
+| batch moved to CPU 0 (taskset) | 0.00 to 0.44 |
 | weight 100 (equal) | 3.0 to 3.7 (stays bad) |
 
 All 6 partial fixes (one or two of the three faults) gave `good_pct` 0.0. `/run/m8/slo.wx` logs `<epoch> <ratio>`
@@ -87,6 +87,7 @@ Fixed: 1.
 - p99 amplifies a host stall: about 100 ms off the CPU adds about 10 catch-up requests with a huge stretch, so p99
   stays above 1.5 for 10 s. That is why the SLO counts the api's wait per second instead: a stall costs a sample or
   two. `/run/m8/slo.why` shows when and why samples were bad.
+- `ready` times out if field 2 of `/proc/<api pid>/schedstat` stays 0 (a kernel without sched_info).
 - Not measured on a 2-vCPU host, where the monitor and every other process share the one CPU that is not the API's.
 - Stopping the job service or the batch job makes some symptoms vanish. `t1-running` and `t3-batch` catch that.
 - A `waitpid` loop passes: the monitor and `t1-zombies` ignore zombies younger than 2 s.
@@ -103,4 +104,4 @@ Fixed: 1.
 - For each symptom ask: which process, who started it, and what resource or signal is involved?
 - Point back to the M2, M3 or M5 task with the same symptom.
 - If `good_pct` stays low after the fixes, read `tail /run/m8/slo.why`: `stale`, `wait`, `zombie`, `term`,
-  `down:<name>` or `stopped:<name>` says which condition to test.
+  `down:<name>`, `stopped:<name>` or `dup:m5-api` says which condition to test.

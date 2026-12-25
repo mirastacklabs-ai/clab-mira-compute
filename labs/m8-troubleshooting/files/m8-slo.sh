@@ -20,18 +20,18 @@ api_fresh() {
 # sets x to wait time / run time since the last sample, NA when there is none
 api_wait() {
 	x=NA
-	if ! { p=$(pgrep -o -x m5-api) && read -r run wait _ <"/proc/$p/schedstat"; }; then
+	if ! { ap=$(pgrep -o -x m5-api) && read -r run wait _ <"/proc/$ap/schedstat"; }; then
 		lp=''
 		return 1
 	fi
 	ok=1
-	if [ "$p" != "$lp" ] || [ $((run - lr)) -le 0 ]; then
+	if [ "$ap" != "$lp" ] || [ $((run - lr)) -le 0 ]; then
 		ok=0
 	else
 		x=$(awk -v w=$((wait - lw)) -v r=$((run - lr)) 'BEGIN { printf "%.2f", w / r }')
 		[ $((wait - lw)) -le $((K * (run - lr))) ] || ok=0
 	fi
-	lp=$p lr=$run lw=$wait
+	lp=$ap lr=$run lw=$wait
 	[ "$ok" = 1 ]
 }
 
@@ -79,6 +79,7 @@ while :; do
 	r=
 	api_fresh || r="$r stale"
 	api_wait || r="$r wait"
+	[ "$(pgrep -c -x m5-api)" -le 1 ] || r="$r dup:m5-api"
 	echo "$(date +%s) $x" >>"$wx"
 	trim "$wx"
 	table_ok || r="$r zombie"

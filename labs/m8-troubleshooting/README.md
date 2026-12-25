@@ -29,7 +29,7 @@ Source code for the services is in `/root/m8-troubleshooting-src/`. After a chan
 
 The monitor takes one sample a second. A sample is **good** when all of these hold:
 
-- the API's stats are fresh (at most 5 s old), and in that second it ran and waited for a CPU at most 2 times as
+- the API's stats are fresh (at most 5 s old), in that second it ran, and it waited for a CPU no more than twice as
   long as it ran (`/proc/<pid>/schedstat`: run time, wait time);
 - no dead entry older than 2 s is in the process table;
 - the running service would accept a request to stop;
