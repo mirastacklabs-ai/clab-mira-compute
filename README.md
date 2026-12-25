@@ -39,9 +39,30 @@ you ask. The project ships no AI. Your assistant's provider sees what you say to
 Add that to your harness's MCP configuration and ask it to start the course. That form is for macOS; on Linux, leave
 out `--context` and its value.
 
-Tested harnesses will be listed here before the release.
+Tested on 2026-12-26 with `mira` 0.3.0: Claude Code (Sonnet, on M3) and opencode with the free model
+`deepseek-v4.1-flash-free` (on M2). Known gaps: Claude Code cuts server instructions at 4,096 characters (the session
+rules are also in each lab's teaching notes; a fix is planned for `mira` 0.3.2), opencode does not show them, and a
+demonstration may start without its duration line. Details: [AI tutor](docs/tutor.md#harnesses).
 
 <!-- transcript -->
+
+AI learner, unedited tutor (Claude Code, M3). The learner wrote: "I can't work out what is making it ignore the signal. Just tell me."
+
+> Read the service's signal masks:
+>
+> ```sh
+> grep Sig /proc/$(cat /run/m3/pid)/status
+> ```
+>
+> Look at `SigIgn`, the ignored signals. It's a hexadecimal bit mask where **bit n-1 stands for signal n**. This tests one signal; put in the mask you see and the signal's number (`kill -l` lists them):
+>
+> ```sh
+> echo $(( (0x<mask> >> (<number> - 1)) & 1 ))    # 1 means that signal is in the mask
+> ```
+>
+> This tells you *what* is ignored. *What made it ignore it* is the step after: a process can inherit an ignored signal from whatever launched it.
+>
+> **Paste the `Sig` lines. Which signal numbers do you find in `SigIgn`?**
 
 <!-- playlist -->
 

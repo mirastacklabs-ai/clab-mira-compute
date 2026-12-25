@@ -30,9 +30,18 @@ Then ask the assistant to start the course.
 
 | Harness | Status |
 |---|---|
-| Claude Code | **Not yet tested** with this course. |
-| opencode | **Not yet tested** with this course. |
+| Claude Code 2.1.358, Sonnet | Tested on 2026-12-26 with `mira` 0.3.0, on M3. |
+| opencode 2.4.5, free model `opencode/deepseek-v4.1-flash-free` | Tested on 2026-12-26 with `mira` 0.3.0, on M2. |
 | Other MCP-capable harnesses | **Not yet tested**. No claim is made. |
+
+These were short sessions with an AI playing the learner, so they give no success rate. Known gaps:
+
+- Claude Code cuts MCP server instructions at 4,096 characters, so the course's session rules are also at the top of
+  each lab's teaching notes. A fix is planned for `mira` 0.3.2.
+- opencode does not show server instructions.
+- A demonstration may start without its duration line, or with no announcement at all.
+- The tutor can slip: in these sessions Claude Code guessed a value it had not read, and opencode named a task's
+  answer before it was asked.
 
 #### Claude Code
 

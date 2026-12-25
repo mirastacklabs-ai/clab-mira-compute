@@ -22,10 +22,10 @@ every lab on both architectures.
 
 | Harness | Status |
 |---|---|
-| Claude Code | **Not yet tested** with this course. |
-| opencode | **Not yet tested** with this course. |
+| Claude Code 2.1.358, Sonnet | Tested on 2026-12-26 with `mira` 0.3.0, on M3. |
+| opencode 2.4.5, `opencode/deepseek-v4.1-flash-free` | Tested on 2026-12-26 with `mira` 0.3.0, on M2. |
 
-See [AI tutor](tutor.md).
+Both have known gaps: see [AI tutor](tutor.md#harnesses).
 
 ## Staying on compute 0.1.0
 

@@ -14,7 +14,7 @@ Needs mira-lab-core 0.3.0 or newer. On 0.2.0, stay on course 0.1.0.
 
 ### Changed
 
-- The node image is tagged `0.2.0`. Its contents are those of `0.1.0`.
+- The node image is tagged `0.2.0`. It is built from the same Dockerfile as `0.1.0`.
 
 ### Fixed
 

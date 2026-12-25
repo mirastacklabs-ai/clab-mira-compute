@@ -38,7 +38,9 @@ holds the port, free it or set `MIRA_GRAFANA_PORT`.
 
 **A latency or service-level check in M5 or M8 keeps failing after a fix you believe in.** These measure waiting for a
 CPU, so a loaded machine can disturb them. Stop other heavy work, including a second lab, wait for the window to
-refresh, and run `mira lab check` again. In M8 the service level covers the last five minutes.
+refresh, and run `mira lab check` again. In M8 the service level covers the last five minutes, and the lab's own
+telemetry containers can disturb it: stop the lab and start it with
+`mira lab start compute/m8 --no-telemetry` (a new start loses your work on the node).
 
 ## The AI tutor
 

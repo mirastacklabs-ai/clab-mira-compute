@@ -3,7 +3,7 @@
 # Drive `mira mcp` through a fixed tutor session on m1: no model needed.
 # Env: MIRA (mira binary), CTX (docker context; empty = colima-mira-lab on macOS, else the current one), MIRA_LAB_HOME (under $HOME), MIRA_GRAFANA_PORT (optional).
 # Prints "PASS tutor-smoke" or "FAIL <step>: <response>". A watchdog ends a session that runs over 120 s.
-# A local run takes a slot of the lab VM first (.dev/vm-slot.sh).
+# It takes no slot on the lab VM: on a shared VM, take one before a local run.
 set -u
 # A write to a dead mira mcp must reach fail(), not end the script.
 trap '' PIPE
