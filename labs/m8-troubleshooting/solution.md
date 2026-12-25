@@ -67,6 +67,9 @@ detected_by=ps, /proc SigIgn, top, taskset, cpu.weight
 END
 ```
 
+`/run/m8/slo.why` names what each bad sample failed: `stale` (no fresh api stats), `wait` (the api waited for a CPU),
+`zombie`, `term` (the service ignores `SIGTERM`), `down:<name>` or `stopped:<name>`.
+
 ## Apply it all
 
 ```sh
