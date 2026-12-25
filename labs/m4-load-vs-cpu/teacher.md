@@ -27,14 +27,82 @@ Needs `state=D`, a `meaning` containing `uninterruptible`, `parent=m4-flusher` a
 `/var/log/m4-flusher.log` lists as started. A copied answer file without a real PID fails. Measured: `cause_ok=0`
 before (5 of 5, also with a filled-in file that has no PID or a wrong one), `cause_ok=1` after (5 of 5).
 
+**Proves:** the learner tied the load to tasks in uninterruptible sleep and to their parent, on this run.
+
+**Evidence:** `show`: `uptime`, `cat /proc/loadavg`, `mpstat 1 3`, `pidstat 1 3`, `vmstat 1 3`,
+`cat /proc/pressure/cpu`, `ps -eo pid,ppid,stat,wchan:32,comm`, `cat /proc/<pid>/wchan`. Board: `mira_host_load1`
+against idle CPU, `mira_host_procs_running`, `mira_host_procs_blocked`, CPU pressure (all VM-wide). `procs_blocked`
+counts I/O waits, and read 0 for this `vfork`
+wait on arm64: say so, that is the lesson.
+
+**Ask:** "The CPUs are mostly idle. What else can the load number be counting?"
+
+**Misconceptions:** Load is CPU percent. High load means a CPU hog. All sleeping tasks count. `ps` shows the whole VM.
+`procs_blocked` shows every `D` task.
+
+**Ladder:**
+
+1. Look with `show`: `cat /proc/loadavg`, `mpstat 1 3`, then `ps -eo pid,ppid,stat,wchan:32,comm`.
+2. Nothing for the learner to paste: `show` reads all of it.
+3. Nudge: "Sort the rows by the STAT column in your head: which letter is not about running or ordinary sleep?"
+4. Hint 1 (`next_hint`): which process state counts toward load but uses no CPU.
+5. Hint 2: the `ps` columns: the shared state letter, then `wchan` and PPID.
+6. Last step before the answer: the learner has the stuck rows and the parent's PID, and only has to read the parent's
+   name and write `/root/results/m4-cause.txt`.
+7. "Just tell me": core's rule 6.
+
 ### t2-dstate
 
 The highest number of `D` tasks in 3 samples, 1 s apart. Measured: `dstate_max=6` before (5 of 5),
 `dstate_max=0` after (5 of 5).
 
+**Proves:** no task is left in uninterruptible sleep.
+
+**Evidence:** `show`: `ps -eo pid,ppid,stat,wchan:32,comm` after each signal; `cat /proc/<pid>/status`, where `ShdPnd`
+shows `0000000000004000` after a `SIGTERM` (pending). Board: `mira_host_load1` falls slowly (VM-wide).
+
+**Ask:** "You sent `SIGTERM` and nothing changed. Is the signal lost, or waiting?"
+
+**Misconceptions:** `D` tasks ignore every signal (this wait is killable, some disk or NFS waits are not). `kill -9`
+once is enough (the workers come back). Load drops at once after the fix.
+
+**Ladder:**
+
+1. Look with `show`: `ps -eo pid,ppid,stat,wchan:32,comm`, again a few seconds after the learner's kill.
+2. Nothing for the learner to paste. They send the signals.
+3. Nudge: "A few seconds after you killed one, how many are in `D`, and are the PIDs the same?"
+4. Hint 1 (`next_hint`): only a fatal signal ends a killable sleep, and something restarts the workers.
+5. Hint 2: the workers' PPID, and what can still start a new one while they are being removed.
+6. Last step before the answer: the learner knows the parent's PID and which signal works, and has to decide the order
+   and run the commands.
+7. "Just tell me": core's rule 6.
+
 ### t2-supervisor
 
 The number of `m4-flusher` processes. Measured: `supervisor=1` before (5 of 5), `supervisor=0` after (5 of 5).
+
+**Proves:** the process that restarts the workers is gone.
+
+**Evidence:** `show`: `ps -eo pid,ppid,stat,comm`.
+
+**Ask:** "Who started the replacement worker?"
+
+**Misconceptions:** Killing all workers is enough. `tini` restarts them. The parent of a stuck worker is another
+`m4-flush`.
+
+**Ladder:**
+
+1. Look with `show`: `ps -eo pid,ppid,stat,comm`.
+2. Nothing for the learner to paste.
+3. Nudge: "Compare a new worker's PPID with the old one's. What do you see?"
+4. Hint 1 (`next_hint`): the workers come back because their parent restarts them.
+5. Hint 2: `ps -o ppid= -p <pid>` leads to the process that starts them.
+6. Last step before the answer: the learner has found the parent by PID and only has to end it, in the right order.
+7. "Just tell me": core's rule 6.
+
+## Learner runs
+
+Nothing: `show` reads every piece of evidence in this lab. The learner sends the signals and writes the answer file.
 
 ## Sim pitfalls
 
