@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: Apache-2.0
+id: m6-syscall-tracing
+module: M6
+title: Syscall tracing
+summary: Use strace and /proc to find what a silent, stuck program is waiting for.
+topology: m6-syscall-tracing.clab.yml
+telemetry: false
+ready:
+  timeout: 120s
+  probes:
+    - node: node
+      cmd: 'test -f /run/mira/ready && pgrep -x m6-report && pgrep -x m6-worker && [ ! -e /etc/m6/report.conf ]'
+tasks:
+  - id: t1
+    title: The report never appears
+  - id: t2
+    title: The worker is stuck
+checks:
+  - id: t1-diag
+    task: t1
+    desc: the saved diagnosis names the syscall, the errno and the path
+    node: node
+    cmd: sh /opt/lab/check-diag.sh
+    expect:
+      number: {regex: '^diag_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "It's alive but silent. Attach strace and watch what it repeats: `strace -tt -p <pid>`."
+      - "Look at the line that repeats: which syscall is it, which path, and which errno after `= -1`?"
+  - id: t1-report
+    task: t1
+    desc: the report is being written and is fresh
+    node: node
+    cmd: sh /opt/lab/check-report.sh
+    expect:
+      number: {regex: '^report_age_s=([0-9]+)', op: "<=", value: 10}
+    hints:
+      - "The program wants a config file that isn't there."
+      - "Create the file it keeps looking for, directory included. Task 1 in the README shows the one line it must hold."
+  - id: t2-diag
+    task: t2
+    desc: the saved diagnosis explains why the worker is stuck
+    node: node
+    cmd: sh /opt/lab/check-worker.sh
+    expect:
+      number: {regex: '^worker_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "Use `strace -f` to see every thread; what is each one waiting in?"
+      - "Every thread is in the same syscall. Compare the first argument, the address, across threads: who would have to wake each one?"
+solution:
+  - task: t1
+    node: node
+    timeout: 30s
+    cmd: |-
+      printf 'blocking_syscall=openat\nerrno=ENOENT\npath=/etc/m6/report.conf\n' > /root/results/m6-report-diag.txt && mkdir -p /etc/m6 && echo output=/root/results/m6-report.txt > /etc/m6/report.conf && for i in $(seq 1 10); do grep -q status=ok /root/results/m6-report.txt 2>/dev/null && break; sleep 1; done; grep -q status=ok /root/results/m6-report.txt
+  - task: t2
+    node: node
+    cmd: |-
+      printf 'blocking_syscall=futex\nthreads_blocked=%s\ncause=lock-order deadlock\n' "$(ls /proc/$(pgrep -x m6-worker)/task | wc -l)" > /root/results/m6-worker.txt
