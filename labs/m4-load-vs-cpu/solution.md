@@ -14,7 +14,7 @@ ps -eo pid,ppid,stat,wchan:32,comm | awk '$3 ~ /^D/'
 The CPUs are mostly idle, and six `m4-flush` tasks are in state `D`. Their parent is `m4-flusher`.
 
 ```sh
-n=$(ps -eo stat= | grep -c '^D')
+n=$(ps -eo stat= | awk '$1 ~ /^D/ {n++} END {print n+0}')
 p=$(ps -eo pid=,stat= | awk '$2 ~ /^D/ {print $1; exit}')
 if [ -n "$p" ]; then
   pp=$(ps -o ppid= -p "$p" | tr -d ' ')

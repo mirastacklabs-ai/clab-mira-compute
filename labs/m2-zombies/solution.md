@@ -7,7 +7,7 @@ Run these on the node (`docker exec -it clab-mira-compute-m2-zombies-node bash`;
 ```sh
 ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'
 set -- $(ps -eo pid=,ppid=,stat= | awk '$3 ~ /^Z/ {print $1, $2; exit}')
-n=$(ps -eo stat= | grep -c '^Z')
+n=$(ps -eo stat= | awk '$1 ~ /^Z/ {n++} END {print n+0}')
 printf 'parent_pid=%s\nparent_comm=%s\nzombie_pid=%s\nzombies=%s\n' "$2" "$(cat /proc/$2/comm)" "$1" "$n" > /root/results/m2-parent.txt
 ```
 
@@ -22,7 +22,7 @@ Replace the line `/* TODO: setup */` with `signal(SIGCHLD, SIG_IGN);`:
 sed -i 's|/\* TODO: setup \*/|signal(SIGCHLD, SIG_IGN);|' /root/m2-zombies-src/m2-spawner.c
 make -C /root/m2-zombies-src install
 m2-ctl restart
-ps -eo stat= | grep -c '^Z'
+ps -eo stat= | awk '$1 ~ /^Z/ {n++} END {print n+0}'
 ```
 
 The count drops to 0: the old parent exited, so `tini` adopted and reaped its zombies, and the new parent leaves
