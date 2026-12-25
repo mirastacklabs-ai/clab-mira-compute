@@ -51,7 +51,7 @@ solution:
   - task: t1
     node: node
     cmd: |-
-      n=$(ps -eo stat= | grep -c '^D'); p=$(ps -eo pid=,stat= | awk '$2 ~ /^D/ {print $1; exit}'); printf 'state=D\nmeaning=uninterruptible sleep\npid=%s\ncount=%s\nwchan=%s\nparent=%s\nload1=%s\n' "$p" "$n" "$(cat /proc/$p/wchan)" "$(cat /proc/$(ps -o ppid= -p $p | tr -d ' ')/comm)" "$(cut -d' ' -f1 /proc/loadavg)" > /root/results/m4-cause.txt
+      n=$(ps -eo stat= | grep -c '^D'); p=$(ps -eo pid=,stat= | awk '$2 ~ /^D/ {print $1; exit}'); [ -n "$p" ] || { sh /opt/lab/check-cause.sh | grep -qx cause_ok=1; exit; }; printf 'state=D\nmeaning=uninterruptible sleep\npid=%s\ncount=%s\nwchan=%s\nparent=%s\nload1=%s\n' "$p" "$n" "$(cat /proc/$p/wchan)" "$(cat /proc/$(ps -o ppid= -p $p | tr -d ' ')/comm)" "$(cut -d' ' -f1 /proc/loadavg)" > /root/results/m4-cause.txt
   - task: t2
     node: node
     timeout: 30s

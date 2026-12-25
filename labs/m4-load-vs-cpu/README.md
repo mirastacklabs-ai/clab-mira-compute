@@ -43,7 +43,7 @@ load1=<1 minute load average>
 cpu_idle_pct=<idle CPU percentage>
 ```
 
-`load1` and `cpu_idle_pct` are for your own write-up and are not checked.
+Only `state`, `meaning`, `parent` and `pid` are checked. The other lines are for your own write-up.
 
 ## Task 2: Clear it
 
