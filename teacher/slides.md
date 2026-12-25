@@ -409,7 +409,9 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 - `cat /run/m8/slo`
 - Bad samples age out after 300 s
 - A good sample: all three symptoms gone and the services running
-- `/run/m8/slo.why` shows why a sample was bad
+- Latency condition: stats fresh, and each second the api waited for a CPU at most 2 <!-- K: confirm after CI --> times as long as it ran
+- `/run/m8/slo.why` shows why a sample was bad: `stale`, `wait`, `zombie`, `term`, `down:<name>`, `stopped:<name>`
+- p99 (task 3) is what users feel, but it moves with the host, so the SLO counts the waiting
 
 > A green command is not a met SLO.
 
