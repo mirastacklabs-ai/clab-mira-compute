@@ -4,6 +4,7 @@ The Linux Compute course (labs m1–m8) for mira-lab-core. Plan: `docs/plans/202
 Lab briefs: `docs/plans/labs/mN.md`. Instructor kit: `teacher/`.
 
 ## Execution standard: parallel by default (owner's rule)
+
 - Go all in with async, parallel execution through subagents. Never run independent work one item at a time.
 - Dispatch every independent task in the same turn: authors, reviewers, the answer-key sync and CI. Start a review
   the moment a branch is pushed, while CI runs.
@@ -16,6 +17,7 @@ Lab briefs: `docs/plans/labs/mN.md`. Instructor kit: `teacher/`.
   the next thing that doesn't depend on it.
 
 ## Course rules
+
 - Core floor: `core: ">=0.2.0"`. `course.yaml` uses only v0.2.0 fields plus `version`. Labs set `telemetry: false` and
   `topology.defaults.kind: linux`, and run scripts as `sh /opt/lab/x.sh`.
 - Node image: `ghcr.io/mirastacklabs-ai/mira-compute-node:<version>` (debian:trixie-slim, tini). Fault apps
@@ -29,6 +31,7 @@ Lab briefs: `docs/plans/labs/mN.md`. Instructor kit: `teacher/`.
 - Never run two labs that pin the same CPU at once (m5 pins CPU 1, m8 pins CPU 2).
 
 ## Commands (containers only; install nothing on the host)
+
 - `make lint` runs all checks; `make dev-mira` downloads core v0.2.0 into `.dev/mira` (checksum verified).
 - After every lab edit: `.dev/mira course add ./`, or verify tests the old installed copy.
 - `MIRA_LAB_HOME` must be under `$HOME` (Colima mounts only `$HOME`); use `.dev/<name>-home`, never `~/.mira`.
@@ -38,6 +41,7 @@ Lab briefs: `docs/plans/labs/mN.md`. Instructor kit: `teacher/`.
   solution stdout when the lab passes. Samplers must target the right name; CI steps run under `bash -e`.
 
 ## Workflow
+
 - Opus plans and reviews (qa-reviewer, read-only, P0–P3); Sonnet implements. One git worktree per lab branch.
 - Merge lab branches into `k0-k4`; PR #1 goes to main. Squash-merge and tag only after CI is green.
 - Never touch clab-mira-rdma, `~/.mira`, the Colima `default` profile, or other sessions' containers.
