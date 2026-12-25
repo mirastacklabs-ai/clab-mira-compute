@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Writes a status report to the path named in its config file. While the config
-// file is missing it retries every 200 ms and logs nothing.
+// m6-report: a small status reporter.
 #include <fcntl.h>
 #include <limits.h>
 #include <stdio.h>

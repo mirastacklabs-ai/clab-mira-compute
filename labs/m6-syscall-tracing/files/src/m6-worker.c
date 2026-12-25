@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-// Two threads take the same two mutexes in opposite order and deadlock. The
-// heartbeat file they were meant to touch every second is never written.
+// m6-worker: a small two-thread worker with a heartbeat file.
 #include <fcntl.h>
 #include <pthread.h>
 #include <stdio.h>
@@ -12,6 +11,7 @@
 
 static pthread_mutex_t m1 = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t m2 = PTHREAD_MUTEX_INITIALIZER;
+static pthread_barrier_t both_started;
 
 struct order {
 	pthread_mutex_t *first, *second;
@@ -34,7 +34,7 @@ static void *run(void *arg)
 
 	for (;;) {
 		pthread_mutex_lock(o->first);
-		// Long enough for the other thread to take its first lock.
+		pthread_barrier_wait(&both_started);
 		nanosleep(&hold, NULL);
 		pthread_mutex_lock(o->second);
 		beat();
@@ -50,6 +50,10 @@ int main(void)
 	static struct order a = {&m1, &m2}, b = {&m2, &m1};
 	pthread_t ta, tb;
 
+	if (pthread_barrier_init(&both_started, NULL, 2) != 0) {
+		fputs("pthread_barrier_init failed\n", stderr);
+		return 1;
+	}
 	if (pthread_create(&ta, NULL, run, &a) != 0 || pthread_create(&tb, NULL, run, &b) != 0) {
 		fputs("pthread_create failed\n", stderr);
 		return 1;

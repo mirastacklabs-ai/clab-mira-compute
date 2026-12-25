@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# M6: one node running two silent programs to trace. They start in files/start.sh (spoilers).
+# M6: one node running two programs to trace. They start in files/start.sh (spoilers).
 name: m6-syscall-tracing
 topology:
   defaults:

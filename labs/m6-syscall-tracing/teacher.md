@@ -16,19 +16,21 @@
 
 ### t1-diag
 
-Needs `blocking_syscall` `open` or `openat`, `errno=ENOENT` and `path=/etc/m6/report.conf`. Measured on arm64:
-`diag_ok=0` before, `diag_ok=1` after.
+Needs `blocking_syscall` `open` or `openat`, `errno=ENOENT` and `path=/etc/m6/report.conf`. Measured on arm64 (CI
+adds amd64): `diag_ok=0` in 5 broken runs, `diag_ok=1` in 5 fixed runs.
 
 ### t1-report
 
-Age in seconds of the report's `generated=` time, limit 10. Measured on arm64: `NA` before (no report), 0 to 1 when
-fixed, 13 with the fixed program stopped for 12 s.
+Age in seconds of the report's `generated=` time, limit 10. The value is `NA` unless the config file exists,
+`m6-report` is running and `generated=` advances within 6 s, so a hand-written report does not pass and a stopped
+program gives `NA`. Measured on arm64 (CI adds amd64): `NA` in 5 broken runs, 0 to 1 in 5 fixed runs; `NA` for a
+hand-written report, and for a stopped or killed program.
 
 ### t2-diag
 
-Needs `blocking_syscall=futex`, `threads_blocked` of 2 or more (3 threads exist: two deadlocked and `main` in
-`pthread_join`) and a `cause` containing `deadlock`, `lock order` or `lock-order`. Measured on arm64: `worker_ok=0`
-before, `worker_ok=1` after.
+Needs `blocking_syscall=futex`, `threads_blocked` of 2 or 3 (two deadlocked threads, plus `main` in `pthread_join`)
+and a `cause` containing `deadlock`, `lock order` or `lock-order`. Measured on arm64 (CI adds amd64): `worker_ok=0`
+in 5 broken runs, `worker_ok=1` in 5 fixed runs.
 
 ## Sim pitfalls
 
@@ -37,6 +39,8 @@ before, `worker_ok=1` after.
 - The first field of `/proc/<pid>/task/*/syscall` is a number that differs by architecture (`futex` is 98 on arm64,
   202 on amd64). The name of the `wchan` function differs between kernel versions.
 - A typo in the config line leaves the program retrying: `strace` then shows the config being read every 200 ms.
+- The two threads meet at a barrier after their first lock, so the deadlock is certain. Changing only the lock
+  order in the source copy still hangs: the barrier must go too.
 - The slow-connect case (waiting on the network) is not part of this lab.
 
 ## If stuck

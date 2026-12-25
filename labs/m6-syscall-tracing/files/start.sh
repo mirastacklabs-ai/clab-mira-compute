@@ -1,6 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# M6 deploy-time setup: build the apps and start the two stuck programs.
+# M6 deploy-time setup: build the apps and start the two programs.
 set -eu
 
 mkdir -p /root/results /run/m6 /root/m6-syscall-tracing-src

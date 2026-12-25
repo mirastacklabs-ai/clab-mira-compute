@@ -1,7 +1,6 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# t2-diag: worker_ok=1 when the saved diagnosis names futex, a lock-order
-# deadlock and at least two blocked threads.
+# t2-diag: worker_ok=1 when the saved syscall, thread count and cause are right.
 f=/root/results/m6-worker.txt
 
 # value of key $1 (case-insensitive, surrounding spaces ignored) in $f
@@ -20,7 +19,7 @@ if [ -r "$f" ]; then
 	case "$n" in
 	'' | *[!0-9]*) n=0 ;;
 	esac
-	if [ "$(get blocking_syscall)" = futex ] && [ "$n" -ge 2 ] &&
+	if [ "$(get blocking_syscall)" = futex ] && { [ "$n" = 2 ] || [ "$n" = 3 ]; } &&
 		get cause | grep -qiE 'deadlock|lock order|lock-order'; then
 		ok=1
 	fi
