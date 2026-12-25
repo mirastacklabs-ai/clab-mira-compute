@@ -38,7 +38,7 @@ also for the ones that are already zombies. In this container PID 1 does.
 
 ## The service
 
-`m2-spawner` starts a short job in a child process every 500 ms. It writes `jobs=<jobs started>` to `/run/m2/jobs`
+The job service (`m2-ctl`) starts a short job in a child process every 500 ms. It writes `jobs=<jobs started>` to `/run/m2/jobs`
 once a second. Control it with `m2-ctl start`, `m2-ctl stop` and `m2-ctl restart`. The source is in
 `/root/m2-zombies-src/`.
 
@@ -58,7 +58,7 @@ zombies=<how many zombies you saw>
 
 ## Task 2: Stop the build-up and keep the service
 
-Fix `/root/m2-zombies-src/m2-spawner.c` so that finished jobs are reaped, then rebuild and restart:
+Fix the service's source in `/root/m2-zombies-src/` so that finished jobs are reaped, then rebuild and restart:
 
 ```sh
 make -C /root/m2-zombies-src install

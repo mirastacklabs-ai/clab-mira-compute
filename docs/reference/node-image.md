@@ -11,7 +11,7 @@ the lab starts.
 | stress-ng | load generators |
 | gcc, libc6-dev, make, perl | building the lab programs, running FlameGraph |
 | util-linux, iproute2 | `taskset`, `chrt`, `setsid`, `unshare`, `ip`, `ss` |
-| tini | a minimal init |
+| container init | a minimal PID 1 |
 | less, vim-tiny (`vi`), file, ca-certificates | editing and looking around |
 
 [FlameGraph](https://github.com/brendangregg/FlameGraph) is in `/opt/FlameGraph` (on `PATH`), pinned to a commit. It

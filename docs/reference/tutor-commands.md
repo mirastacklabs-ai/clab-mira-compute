@@ -6,18 +6,18 @@ admits changes the lab.
 
 ## What `show` can run
 
-| Command | Labs | Why it is read-only |
-|---|---|---|
-| `ps` | M1–M4, M6, M8 | Lists processes and threads from `/proc`. |
-| `pstree` | M1 | Draws the process tree from `/proc`. |
-| `top -b -n1` | M7, M8 | One batch snapshot, then it exits: no interactive keys, so no kill or renice. |
-| `uptime` | M4 | Prints the time and the load averages. |
-| `vmstat` | M4 | Prints kernel counters; the sample count is 1 to 5. |
-| `mpstat` | M4 | Prints per-CPU usage; the sample count is 1 to 5. |
-| `pidstat` | M4, M5, M7 | Prints per-task usage; the option that starts a program (`-e`) is not admitted. |
-| `cat /proc/*` | M1–M6, M8 | Reads the `/proc` and cgroup files listed below, and no others. |
-| `ls` | M1, M7, M8 | Lists `/root/results`, and nothing else. |
-| `cat /root/results/*` | M7 | Reads your own result files. It is always allowed. |
+| Command | Why it is read-only |
+|---|---|
+| `ps` | Lists processes and threads from `/proc`. |
+| `pstree` | Draws the process tree from `/proc`. |
+| `top -b -n1` | One batch snapshot, then it exits: no interactive keys, so no kill or renice. |
+| `uptime` | Prints the time and the load averages. |
+| `vmstat` | Prints kernel counters; the sample count is 1 to 5. |
+| `mpstat` | Prints per-CPU usage; the sample count is 1 to 5. |
+| `pidstat` | Prints per-task usage; the option that starts a program (`-e`) is not admitted. |
+| `cat /proc/*` | Reads the `/proc` and cgroup files listed below, and no others. |
+| `ls` | Lists `/root/results`, and nothing else. |
+| `cat /root/results/*` | Reads your own result files. It is always allowed. |
 
 `cat` reads at most 4 files at a time, from:
 

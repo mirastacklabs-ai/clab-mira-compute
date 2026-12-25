@@ -58,10 +58,10 @@ lint: lint-md lint-sh lint-yaml version-check contract-check sync-m8-check sync-
 lint-md: ## Lint Markdown
 	$(RUN) $(MDLINT_IMAGE) "**/*.md" "#site" "#wiki"
 
-lint-sh: ## shellcheck every *.sh and every script with a sh shebang under labs/*/files
+lint-sh: ## shellcheck tools/*.sh and every *.sh or sh-shebang script under labs/*/files
 	@files="$$(for f in labs/*/files/*; do [ -f "$$f" ] || continue; \
 	  case "$$f" in (*.sh) echo "$$f" ;; (*) if head -n1 "$$f" | grep -q '^#!.*sh'; then echo "$$f"; fi ;; esac; done)"; \
-	if [ -z "$$files" ]; then echo "lint-sh: no scripts"; else echo "lint-sh:" $$files; $(RUN) $(SHELLCHECK_IMAGE) -s sh $$files tools/sync-rules.sh; fi
+	echo "lint-sh:" $$files tools/*.sh; $(RUN) $(SHELLCHECK_IMAGE) -s sh $$files tools/*.sh
 
 lint-yaml: ## Lint YAML
 	$(RUN) $(YAMLLINT_IMAGE) --strict course.yaml $(wildcard labs/*/*.yaml labs/*/*.clab.yml .github/workflows/*.yml)
@@ -149,6 +149,10 @@ docs-leak-check: ## Fail if docs/, dashboards/ or a task sheet could give away a
 	[ -n "$$tokens" ] || { echo "FAIL: tools/leak-tokens.txt is missing or empty"; exit 1; }; \
 	bad="$$(grep -n 'regex:' $(wildcard labs/*/lab.yaml) | grep -F -e "$$tokens")"; \
 	[ -z "$$bad" ] || { echo "FAIL: an expect.regex holds an answer (a failed check prints it):"; echo "$$bad"; rc=1; }; \
+	bad="$$(for f in $(wildcard labs/*/lab.yaml); do awk '/^solution:/ {exit} \
+	  {match($$0, /^ */); i = RLENGTH} on && (i > ind || $$0 ~ /^ *$$/ || (i == ind && $$0 ~ /^ *- /)) {print FILENAME ":" FNR ":" $$0; next} {on = 0} \
+	  /^ *(title|summary|desc|hints):/ {on = 1; ind = i; print FILENAME ":" FNR ":" $$0}' "$$f"; done | grep -F -e "$$tokens")"; \
+	[ -z "$$bad" ] || { echo "FAIL: learner-facing lab.yaml text holds an answer:"; echo "$$bad"; rc=1; }; \
 	paths="docs README.md CHANGELOG.md $(wildcard labs/*/README.md dashboards)"; \
 	bad="$$(printf '%s\n' "$$tokens" | grep -rnF -f - $$paths --exclude-dir=plans)"; \
 	[ -z "$$bad" ] || { echo "FAIL: leak token found:"; echo "$$bad"; rc=1; }; \
@@ -165,14 +169,14 @@ wiki: docs-image ## Generate the GitHub wiki pages from docs/ into wiki/
 video-links: ## List the video and playlist placeholders in docs/
 	@grep -rnE '<!-- (video: [a-z0-9]+|playlist) -->' docs --include='*.md' --exclude-dir=plans
 
-video-urls: ## Print the panel and dashboard URLs of the running lab (LAB=m1 CTX=...)
+video-urls: ## Print the panel and dashboard URLs of the running lab (LAB=m1 CTX=... MIRA_LAB_HOME=...)
 	MIRA_LAB_HOME="$${MIRA_LAB_HOME:-$(LAB_HOME)}" LAB="$(LAB)" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/video-urls.sh
 
 tutor-smoke: dev-mira ## Drive `mira mcp` without a model (CTX=...)
 	MIRA_LAB_HOME="$(LAB_HOME)/tutor-smoke" MIRA_GRAFANA_PORT="$(MIRA_GRAFANA_PORT)" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/tutor-smoke.sh
 
-dash-check: ## Every dashboard query of LAB returns data (lab running)
+dash-check: ## Every dashboard query of LAB returns data (lab running; MIRA_LAB_HOME=<its home>, default .dev/home)
 	MIRA_LAB_HOME="$${MIRA_LAB_HOME:-$(LAB_HOME)}" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/dash-check.sh "$(LAB)"
 
-panel-check: ## Check the panel API of LAB (lab running)
+panel-check: ## Check the panel API of LAB (lab running; MIRA_LAB_HOME=<its home>, default .dev/home)
 	MIRA_LAB_HOME="$${MIRA_LAB_HOME:-$(LAB_HOME)}" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/panel-check.sh "$(LAB)"

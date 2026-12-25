@@ -1,12 +1,14 @@
 # Answer strings from the labs' solution.md and teacher/answers. `make docs-leak-check` (fixed strings) fails if one
 # shows up in docs/, dashboards/, a README or the CHANGELOG. Keep them specific: concepts may be named, answers not.
 # m1
+tini
 init_comm=tini
 PID 1 is `tini`
 Here it is `tini`
 PID 1: reaps
 signal=15 status=-1
 # m2
+m2-spawner
 parent_comm=m2-spawner
 signal(SIGCHLD, SIG_IGN);
 never calling wait
@@ -29,6 +31,8 @@ shared_cpu=1
 cpu.weight 10000
 taskset -a -pc
 # m6
+futex
+ENOENT
 /etc/m6
 errno=ENOENT
 blocking_syscall=openat
@@ -36,6 +40,7 @@ blocking_syscall=futex
 threads_blocked=3
 lock-order deadlock
 # m7
+strlen
 hot_function=normalize_key
 normalize_key
 n = strlen(k)

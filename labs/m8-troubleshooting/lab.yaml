@@ -108,7 +108,7 @@ checks:
       - |-
         The SLO needs 5 minutes of samples: `cat /run/m8/slo`.
       - |-
-        A sample is good only when all three symptoms are gone and the services run; /run/m8/slo.why says what each bad one failed: stale, wait, zombie, term, down:, stopped: or dup:. Once that stops growing, wait: `window_s` must reach 300 and the old bad samples must age out.
+        A sample is good only when all three symptoms are gone and the services run; see /run/m8/slo.why for what each bad one failed. Once that file stops growing, wait: `window_s` must reach 300 and the old bad samples must age out.
   - id: t4-report
     task: t4
     desc: the incident report names all three causes, on a healthy server

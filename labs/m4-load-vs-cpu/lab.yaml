@@ -38,7 +38,7 @@ checks:
       - "Look at the PPID of the stuck workers, and at what happened after you ended one (Task 2). What is still able to start a new worker while you work through them?"
   - id: t2-supervisor
     task: t2
-    desc: the supervisor is gone
+    desc: nothing restarts the workers
     node: node
     cmd: printf 'supervisor=%s' "$(pgrep -c -x m4-flusher)"
     expect:

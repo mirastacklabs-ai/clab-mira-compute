@@ -94,5 +94,5 @@ Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps 
 | The faults and their fixes behave as on a server | The process table stops growing at a cap, to protect the shared VM |
 | Latency is measured per request, waiting for a CPU per second | It is a ratio, so it holds on fast and slow machines |
 | The SLO rule and its error budget | The monitor is a lab script, not a monitoring system |
-| | Two jobs are pinned to one CPU so the lab does not disturb other labs |
+| | Pinning keeps this lab from disturbing other labs |
 | | The same three faults come up every time |

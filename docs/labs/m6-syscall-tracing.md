@@ -9,7 +9,7 @@ title: "M6: Syscall tracing"
 ## What you'll learn
 
 - What a system call is, and how to read a line of `strace`.
-- Following threads, and what a futex wait means.
+- Following threads, and what a thread waiting for a lock looks like.
 - Finding what a silent program waits for, and what tracing costs.
 
 ## Start it
