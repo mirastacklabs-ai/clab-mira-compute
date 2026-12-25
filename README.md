@@ -46,7 +46,7 @@ demonstration may start without its duration line. Details: [AI tutor](docs/tuto
 
 <!-- transcript -->
 
-AI learner, unedited tutor (Claude Code, M3). The learner wrote: "I can't work out what is making it ignore the signal. Just tell me."
+AI learner and tutor (Claude Code, M3), an excerpt of the reply. The learner wrote: "I can't work out what is making it ignore the signal. Just tell me."
 
 > Read the service's signal masks:
 >
