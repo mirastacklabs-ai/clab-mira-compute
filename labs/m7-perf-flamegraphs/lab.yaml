@@ -4,7 +4,7 @@ module: M7
 title: Perf and flame graphs
 summary: Sample a slow program with perf, find the hot function in a flame graph, fix it and measure the speedup.
 topology: m7-perf-flamegraphs.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:

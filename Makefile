@@ -11,7 +11,7 @@ LAB_HOME    ?= $(CURDIR)/.dev/home
 
 VERSION      := $(shell awk '$$1 == "version:" {print $$2}' course.yaml)
 IMAGE        := ghcr.io/mirastacklabs-ai/mira-compute-node
-MIRA_VERSION := 0.2.0
+MIRA_VERSION := 0.3.0
 MIRA         := .dev/mira
 MIRA_OS      := $(shell uname -s | tr '[:upper:]' '[:lower:]')
 MIRA_ARCH    := $(patsubst x86_64,amd64,$(patsubst aarch64,arm64,$(shell uname -m)))
@@ -64,9 +64,9 @@ version-check: ## course.yaml version == every topology image tag (== TAG withou
 	if [ -n "$${TAG:-}" ] && [ "$${TAG#v}" != "$(VERSION)" ]; then echo "FAIL: tag $$TAG != version $(VERSION)"; rc=1; fi; \
 	exit $$rc
 
-contract-check: ## telemetry off, defaults.kind set, src/Makefile identical to m1's
+contract-check: ## telemetry set, defaults.kind set, src/Makefile identical to m1's
 	@rc=0; for d in labs/*/; do d=$${d%/}; \
-	  grep -qE '^telemetry: false$$' $$d/lab.yaml || { echo "FAIL: $$d/lab.yaml needs 'telemetry: false'"; rc=1; }; \
+	  grep -qE '^telemetry: (true|false)$$' $$d/lab.yaml || { echo "FAIL: $$d/lab.yaml needs 'telemetry: true' or 'telemetry: false'"; rc=1; }; \
 	  awk '/^  [a-z]/ {d = ($$1 == "defaults:")} d && /^    kind: linux$$/ {ok=1} END {exit !ok}' $$d/*.clab.yml \
 	    || { echo "FAIL: $$d topology needs topology.defaults.kind: linux"; rc=1; }; \
 	  if [ -f $$d/files/src/Makefile ]; then cmp labs/m1-process-lifecycle/files/src/Makefile $$d/files/src/Makefile \
@@ -105,7 +105,7 @@ image-smoke: ## Smoke test the node image where labs run
 
 course.tar.gz: ## Package the course
 	$(RUN) -e SOURCE_DATE_EPOCH=$(shell git log -1 --format=%ct) $(TAR_IMAGE) sh -c \
-	  'tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@$$SOURCE_DATE_EPOCH --exclude=.DS_Store -czf course.tar.gz course.yaml labs $(wildcard teacher) LICENSE README.md'
+	  'tar --sort=name --owner=0 --group=0 --numeric-owner --mtime=@$$SOURCE_DATE_EPOCH --exclude=.DS_Store -czf course.tar.gz course.yaml labs $(wildcard teacher dashboards) LICENSE README.md'
 
 verify: dev-mira ## Replay every lab (start, check, solution, check, destroy)
 	MIRA_LAB_HOME="$(LAB_HOME)" $(MIRA) course add ./

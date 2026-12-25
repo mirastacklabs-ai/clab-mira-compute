@@ -1,6 +1,20 @@
 # SPDX-License-Identifier: Apache-2.0
 id: compute
 title: Linux Compute
-version: 0.1.0
-core: ">=0.2.0"
+version: 0.2.0
+core: ">=0.3.0"
 requires: []
+teacher: teacher/instructions.md
+show_allowlist:
+  - "ps"
+  - "pstree"
+  - "top -b -n1 ..."
+  - "uptime"
+  - "vmstat"
+  - "mpstat"
+  - "pidstat"
+  - "cat /proc/*"
+  - "ls"
+telemetry:
+  exporters: [host]
+  dashboards: dashboards/

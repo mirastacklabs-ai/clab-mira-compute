@@ -4,7 +4,7 @@ module: M5
 title: Scheduler and cgroups (noisy neighbour)
 summary: A batch job starves a latency-sensitive service on its CPU. Find it, then protect the service without killing the job.
 topology: m5-noisy-neighbour.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 60s
   probes:
