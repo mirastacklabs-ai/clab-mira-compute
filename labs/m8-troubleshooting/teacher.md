@@ -36,7 +36,8 @@ Time for a probe instance to stop. Broken: 99999 (no clean exit). Fixed: 1114 to
 
 ### t3-p99
 
-The service's p99 stretch over its last 1000 requests; `NA` while fewer than 500 requests are in the window.
+The service's p99 stretch over its last 1000 requests, the best read in 30 s (it stops at the first at or below 1.5),
+so one host stall does not fail a good fix. `NA` if there is no read with 500 requests in the window.
 
 | Batch setting | p99 stretch (this lab) | batch_cpu_ms | Passes |
 |---|---|---|---|
@@ -54,10 +55,24 @@ or `NA`.
 
 ### t4-slo
 
-Share of good samples over 300 x 1 s; the bound is 90, so 30 may be bad. `NA` unless the monitor named by `pid=` in
-`/run/m8/slo` is running, is at least 300 s old, and its 300-line ring gives the same share. Broken, or with only one
-of the three faults fixed: 0. Fixed: 100 in most runs; on a busy host one run stayed under 99 for 400 s after the
-fixes (value not recorded), which is why the bound is 90 and not 99. One p99 hiccup costs about 10 samples.
+Share of good samples over 300 x 1 s; the bound is 90, so 30 may be bad. A sample is good when the api's stats are
+at most 5 s old, the api ran in that second and waited for a CPU at most 2 times as long as it ran, no zombie of 2 s
+or more exists, TERM is not ignored and the three services run. `NA` unless the monitor named by `pid=` in
+`/run/m8/slo` is running, is at least 300 s old, and its 300-line ring gives the same share. Broken, or with one or
+two of the three faults fixed: 0. Fixed: 100 (arm64).
+
+Wait time / run time per second, arm64, 3 runs of 60 s each:
+
+| Setting | Wait / run |
+|---|---|
+| fault | 114 to 2404 (some seconds with no run at all) |
+| weight 1 | 0.22 to 0.30 |
+| batch moved to CPU 0 (taskset) | 0.00 to 0.44 |
+| weight 100 (equal) | 3.0 to 3.7 (stays bad) |
+
+All 6 partial fixes (one or two of the three faults) gave `good_pct` 0.0. `/run/m8/slo.wx` logs `<epoch> <ratio>`
+for the last 300 samples, `NA` when the api did not run or was restarted. The last solution step prints its
+`wx: min= p50= max= n=`. `M8_K` in the monitor's environment overrides the bound of 2.
 
 ### t4-report
 
@@ -69,8 +84,10 @@ Fixed: 1.
 
 - After the last fix, `t4-slo` needs about 5 minutes. `mira lab solution --apply` waits for it.
 - A monitor sample can be bad for a few seconds during a restart of a service. These age out with the window.
-- The p99 covers 10 s, so one short hiccup of a busy host turns about 10 samples bad. The budget of 30 takes two or
-  three of those. `/run/m8/slo.why` shows when and why samples were bad.
+- p99 amplifies a host stall: about 100 ms off the CPU adds about 10 catch-up requests with a huge stretch, so p99
+  stays above 1.5 for 10 s. That is why the SLO counts the api's wait per second instead: a stall costs a sample or
+  two. `/run/m8/slo.why` shows when and why samples were bad.
+- `ready` times out if field 2 of `/proc/<api pid>/schedstat` stays 0 (a kernel without sched_info).
 - Not measured on a 2-vCPU host, where the monitor and every other process share the one CPU that is not the API's.
 - Stopping the job service or the batch job makes some symptoms vanish. `t1-running` and `t3-batch` catch that.
 - A `waitpid` loop passes: the monitor and `t1-zombies` ignore zombies younger than 2 s.
@@ -86,5 +103,5 @@ Fixed: 1.
 - Ask which of the three symptoms the learner can reproduce, and start there.
 - For each symptom ask: which process, who started it, and what resource or signal is involved?
 - Point back to the M2, M3 or M5 task with the same symptom.
-- If `good_pct` stays low after the fixes, read `tail /run/m8/slo.why`: `p99`, `zombie`, `term`, `down:<name>` or
-  `stopped:<name>` says which condition to test.
+- If `good_pct` stays low after the fixes, read `tail /run/m8/slo.why`: `stale`, `wait`, `zombie`, `term`,
+  `down:<name>`, `stopped:<name>` or `dup:m5-api` says which condition to test.

@@ -29,10 +29,13 @@ Source code for the services is in `/root/m8-troubleshooting-src/`. After a chan
 
 The monitor takes one sample a second. A sample is **good** when all of these hold:
 
-- the API's stats are fresh (at most 5 s old) and its `p99_stretch` is at most 1.5;
+- the API's stats are fresh (at most 5 s old), in that second it ran, and it waited for a CPU no more than twice as
+  long as it ran (`/proc/<pid>/schedstat`: run time, wait time);
 - no dead entry older than 2 s is in the process table;
 - the running service would accept a request to stop;
 - the job service, the API and the other job are all running, not stopped.
+
+p99 (task 3) is what users feel, but it also moves with the host; the SLO counts the waiting your fix controls.
 
 The SLO is **at least 90% good samples over the last 5 minutes** (300 samples). `/run/m8/slo` shows
 `window_s=<samples> good_pct=<share>`. `/run/m8/slo.why`
@@ -86,7 +89,7 @@ Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps 
 |---|---|
 | The processes, signals, `/proc`, the Linux scheduler and cgroup v2 | All services are small demo programs |
 | The faults and their fixes behave as on a server | The process table stops growing at a cap, to protect the shared VM |
-| Latency is measured per request | It is a ratio, so it holds on fast and slow machines |
+| Latency is measured per request, waiting for a CPU per second | It is a ratio, so it holds on fast and slow machines |
 | The SLO rule and its error budget | The monitor is a lab script, not a monitoring system |
 | | Two jobs are pinned to one CPU so the lab does not disturb other labs |
 | | The same three faults come up every time |
