@@ -73,4 +73,5 @@ END
 mira lab solution --apply
 ```
 
-This takes about 6 minutes, most of it waiting for the SLO window.
+This takes about 6 minutes, most of it waiting for the SLO window. If the last step fails, it prints the CPU
+layout, `/run/m8/slo`, the runs of good and bad samples, and how often each condition failed.
