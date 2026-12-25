@@ -68,12 +68,12 @@ jobs:
       - name: Sampler summary
         if: always()
         run: |
-          awk '{split($2,a,"="); split($3,b,"="); st=a[2]+0; c2=$3+0; rd=$5+0; sl=$6;
+          awk '{split($2,a,"="); split($4,b,"="); st=a[2]+0; c2=$3+0; rd=b[2]+0; sl=$5;
                 if (NR>1 && rd>0 && prd>0) { dst=st-pst; dc2=c2-pc2; drd=(rd-prd)/1e6;
                   printf "%s steal_all=%d steal_cpu2=%d api_wait_ms=%.1f sample=%s\n", $1, dst, dc2, drd, sl }
                 pst=st; pc2=c2; prd=rd }' samp.log > summ.txt || true
           echo "intervals: $(wc -l < summ.txt)"
-          echo "sum steal_all ticks: $(awk -F'[= ]' '{s+=$4} END {print s}' summ.txt)  sum steal_cpu2: $(awk -F'[= ]' '{s+=$6} END {print s}' summ.txt)"
+          echo "sum steal_all ticks: $(awk -F'[= ]' '{s+=$3} END {print s}' summ.txt)  sum steal_cpu2: $(awk -F'[= ]' '{s+=$5} END {print s}' summ.txt)"
           echo "top 12 intervals by api wait:"; sort -t= -k4 -rn summ.txt | head -12
           echo "bad (sample=0) intervals:"; grep -c 'sample=0' summ.txt || true
           grep 'sample=0' summ.txt | head -10
