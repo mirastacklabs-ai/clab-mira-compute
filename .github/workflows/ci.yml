@@ -24,6 +24,15 @@ jobs:
           persist-credentials: false
       - run: make lint DOCKER=docker
 
+  docs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make docs-build docs-leak-check wiki-test wiki DOCKER=docker
+
   image:
     name: image (${{ matrix.arch }})
     needs: lint
@@ -86,6 +95,9 @@ jobs:
           export MIRA_LAB_HOME="$RUNNER_TEMP/mira-home"
           .dev/mira course add ./
           .dev/mira lab verify --all --course compute --verbose 2>&1 | tee verify.log
+      - name: Tutor smoke
+        timeout-minutes: 10
+        run: make tutor-smoke CTX=default
       - name: List containers
         if: failure()
         run: docker ps -a
