@@ -1,0 +1,76 @@
+# M8 solution
+
+Run these on the node (`mira lab shell node`). The three faults are independent, so any order works.
+
+## Task 1: Stop the process table growing
+
+```sh
+ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'
+```
+
+The zombies' parent is `m2-spawner`, which never calls `wait` (M2). Replace `/* TODO: setup */` with
+`signal(SIGCHLD, SIG_IGN);`, rebuild and restart:
+
+```sh
+sed -i 's|/\* TODO: setup \*/|signal(SIGCHLD, SIG_IGN);|' /root/m8-troubleshooting-src/m2-spawner.c
+make -C /root/m8-troubleshooting-src install
+m2-ctl restart
+```
+
+A `waitpid(-1, NULL, WNOHANG)` loop inside the `for` loop works too.
+
+## Task 2: Make the service stop gracefully
+
+```sh
+time m3-ctl stop                 # forced kill after 5 s
+m3-ctl start
+grep Sig /proc/$(cat /run/m3/pid)/status
+cat /usr/local/bin/m3-run
+```
+
+`m3-run` runs `trap '' TERM HUP` before `exec`, so `m3-svc` inherits an ignored `SIGTERM` (M3). Remove the trap and
+restart. The first restart still takes 5 s, because the old process still ignores the signal.
+
+```sh
+sed -i '/^trap /d' /usr/local/bin/m3-run
+m3-ctl restart
+```
+
+## Task 3: Make the api fast again
+
+```sh
+top                              # press 1: one CPU is full
+taskset -pc "$(pgrep -o -x m5-api)"
+taskset -pc "$(pgrep -o -x m5-batch)"
+cat /proc/"$(pgrep -o -x m5-batch)"/cgroup /sys/fs/cgroup/batch/cpu.weight /sys/fs/cgroup/api/cpu.weight
+echo 1 > /sys/fs/cgroup/batch/cpu.weight
+```
+
+`m5-batch` shares a CPU with `m5-api` and its cgroup has weight 10000 against 100 (M5). A weight up to 10 passes, as
+does moving the job to another CPU with `taskset -a -pc 3 "$(pgrep -x m5-batch)"`.
+
+Not enough: weight 100 (equal shares are not priority); `chrt -i` on the job's threads (the group keeps its weight).
+A cap such as `echo "3000 10000" > cpu.max` is not reliable: its period equals the API's.
+
+## Task 4: Hold the SLO and report
+
+```sh
+watch cat /run/m8/slo            # wait for window_s=300 and good_pct >= 90
+cat > /root/results/m8-incident.txt <<'END'
+cause_1=zombies from m2-spawner never calling wait
+cause_2=m3-run ignores SIGTERM, inherited across exec
+cause_3=batch cgroup cpu.weight 10000 starves the api
+fix_1=ignore SIGCHLD, rebuild and restart m2-spawner
+fix_2=remove the trap from m3-run and restart m3-svc
+fix_3=set batch cpu.weight to 1
+detected_by=ps, /proc SigIgn, top, taskset, cpu.weight
+END
+```
+
+## Apply it all
+
+```sh
+mira lab solution --apply
+```
+
+This takes about 6 minutes, most of it waiting for the SLO window.
