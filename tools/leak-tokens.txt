@@ -1,0 +1,48 @@
+# Answer strings from the labs' solution.md and teacher/answers. `make docs-leak-check` (fixed strings) fails if one
+# shows up in docs/, dashboards/, a README or the CHANGELOG. Keep them specific: concepts may be named, answers not.
+# m1
+init_comm=tini
+PID 1 is `tini`
+Here it is `tini`
+PID 1: reaps
+signal=15 status=-1
+# m2
+parent_comm=m2-spawner
+signal(SIGCHLD, SIG_IGN);
+never calling wait
+# m3
+m3-run
+trap '' TERM
+ignored=SIGTERM
+0000000000004001
+/^trap /d
+# m4
+parent=m4-flusher
+meaning=uninterruptible
+pkill -KILL -x m4-flusher
+# m5 (and m8)
+hog_comm=m5-batch
+hog_cgroup=/batch
+hog_weight=10000
+shared_cpu=1
+> /sys/fs/cgroup/batch/cpu.weight
+cpu.weight 10000
+taskset -a -pc
+# m6
+/etc/m6
+errno=ENOENT
+blocking_syscall=openat
+blocking_syscall=futex
+threads_blocked=3
+lock-order deadlock
+# m7
+hot_function=normalize_key
+normalize_key
+n = strlen(k)
+# m8
+cause_1=zombies
+cause_2=m3-run
+cause_3=batch
+fix_1=ignore
+fix_2=remove
+fix_3=set batch

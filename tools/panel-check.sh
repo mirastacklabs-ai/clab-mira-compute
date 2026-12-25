@@ -2,7 +2,8 @@
 # SPDX-License-Identifier: Apache-2.0
 # usage: panel-check.sh <lab>   (m4 or m4-load-vs-cpu), with that lab freshly started (fault in place).
 # Starts `mira lab panel`, checks its API before and after `lab solution --apply`, then stops the panel.
-# The lab is left solved. Env: MIRA (.dev/mira), MIRA_LAB_HOME, CTX or MIRA_DOCKER_CONTEXT, DOCKER (runs jq), PORT (13101).
+# The lab is left solved, so MIRA_LAB_HOME must be set and must not be core's own home.
+# Env: MIRA (.dev/mira), MIRA_LAB_HOME, CTX or MIRA_DOCKER_CONTEXT, DOCKER (runs jq), PORT (13101).
 set -eu
 lab=${1:-${LAB:-}}
 [ -n "$lab" ] || { echo "usage: panel-check.sh <lab>"; exit 2; }
@@ -39,6 +40,14 @@ call() {
 expect200() {
   [ "$code" = 200 ] || { echo "body: $(head -c 500 "$body")"; fail "$1 returned $code"; }
 }
+
+# `solution --apply` rewrites progress: never in the learner's own home.
+real() { (cd "$1" 2>/dev/null && pwd -P) || printf '%s\n' "${1%/}"; }
+[ -n "${MIRA_LAB_HOME:-}" ] || fail "MIRA_LAB_HOME is unset: use a scratch home"
+user_home=$(real "$HOME")
+case $(real "$MIRA_LAB_HOME") in
+  "$user_home/.mira-lab" | "$user_home/.mira") fail "MIRA_LAB_HOME is the default home: use a scratch home" ;;
+esac
 
 # A panel already on the port would answer for another lab.
 if curl -s -m 2 -o /dev/null "$base/"; then fail "port $PORT is in use"; fi

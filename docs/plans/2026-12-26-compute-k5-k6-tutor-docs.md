@@ -465,7 +465,7 @@ and the dashboard table.
 - [ ] Replace every `mira lab shell node` with the D36 line for that lab:
   `docker exec -it clab-mira-compute-<id>-node bash`, with `--context colima-mira-lab` on macOS. Mention that the
   tutor's `Shell:` line gives the same command.
-- [ ] Check with `grep -rn "lab shell" labs teacher docs README.md`; it must print nothing.
+- [ ] Check with `grep -rn --exclude-dir=plans "lab shell" labs teacher docs README.md`; it must print nothing.
 - [ ] Run `make sync-m8-check`. m8's own files are not synced files, so it should pass.
 
 ### V3: Counts that exit 1 (parallel, Haiku; edits m2 and m4, plus m8 if it has the pattern, in `README.md` and `solution.md` only)

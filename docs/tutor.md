@@ -10,14 +10,19 @@ supplies the classroom: lab state, checks, hints, read-only views, metrics, teac
 ## Set up
 
 `mira mcp` is a stdio MCP server built into `mira` (see [Getting started](getting-started.md)). Add one entry to your
-harness's MCP configuration:
+harness's MCP configuration. On Linux:
 
 ```json
 {"mcpServers": {"mira": {"command": "mira", "args": ["mcp", "--course", "compute"]}}}
 ```
 
-On macOS the docker context resolves by itself (`colima-mira-lab`). To name it, add `"--context",
-"colima-mira-lab"` to `args`. If you use your own `MIRA_LAB_HOME`, set it in the server's environment too.
+On macOS, name the lab VM's docker context:
+
+```json
+{"mcpServers": {"mira": {"command": "mira", "args": ["mcp", "--course", "compute", "--context", "colima-mira-lab"]}}}
+```
+
+If you use your own `MIRA_LAB_HOME`, set it in the server's environment too.
 
 Then ask the assistant to start the course.
 
@@ -31,14 +36,14 @@ Then ask the assistant to start the course.
 
 #### Claude Code
 
-Put the JSON above in `.mcp.json` of an empty directory, then start Claude Code there with:
+Put the JSON for your system in `.mcp.json` of an empty directory, then start Claude Code there with:
 
 ```sh
 claude --mcp-config .mcp.json --strict-mcp-config
 ```
 
-This loads only the tutor. Approve `start_lab`, `apply`, `demo_fix`, `stop_lab` and `resume` one at a time; do not
-choose "always allow" for them.
+This loads only the tutor. Approve `start_lab`, `apply`, `demo_fix`, `reset_lab`, `redo_task`, `stop_lab` and `resume`
+one at a time; do not choose "always allow" for them.
 
 #### opencode
 
@@ -50,15 +55,18 @@ Put the server in `opencode.json` in an empty directory, then run `opencode` the
   "mcp": {
     "mira": {
       "type": "local",
-      "command": ["mira", "mcp", "--course", "compute"],
+      "command": ["mira", "mcp", "--course", "compute", "--context", "colima-mira-lab"],
       "enabled": true
     }
   }
 }
 ```
 
-opencode by default runs MCP tools without asking you first, including the ones that change the lab. The tutor is told
-to say what will change before it calls one, but nothing stops a call the model decides to make. A message that
+On Linux, leave out `--context` and its value.
+
+opencode by default runs MCP tools without asking you first, including the ones that change the lab (`start_lab`,
+`apply`, `demo_fix`, `reset_lab`, `redo_task`, `stop_lab` and `resume`). The tutor is told to say what will change
+before it calls one, but nothing stops a call the model decides to make. A message that
 starts with `!` is run as a shell command, not sent to the tutor.
 
 ## What the tutor can do

@@ -45,7 +45,7 @@ checks:
       number: {regex: '^p99_stretch=([0-9.]+)', op: "<=", value: 1.5}
     hints:
       - "cpu.weight sets each cgroup's share only when both want the CPU. Compare the weights of the two cgroups."
-      - "Look in the batch cgroup's directory under /sys/fs/cgroup for the file that decides how it competes with the api's. After a change, give the p99 window about 10 s, then read /run/m5/stats again."
+      - "Under /sys/fs/cgroup, open the cgroup of the job that shares the api's CPU and find the file that decides how it competes with the api's. After a change, give the p99 window about 10 s, then read /run/m5/stats again."
   - id: t2-batch
     task: t2
     desc: the batch job still runs and gets CPU

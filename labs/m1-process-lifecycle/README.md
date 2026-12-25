@@ -29,7 +29,7 @@ and `m1-worker` rename themselves, which changes `comm` but not `cmdline`. So `c
 `cat /proc/<pid>/cmdline` differ for a worker.
 
 If a parent exits first, its children are orphans, and PID 1 adopts them. PID 1 must then `wait` for them, so a
-container needs a PID 1 that does. Here it is `tini`. Lab M2 builds on this.
+container needs a PID 1 that does. Lab M2 builds on this.
 
 ## Task 1: Map the process tree
 

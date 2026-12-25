@@ -22,9 +22,19 @@ board=$root/dashboards/$alias.json
 status=$("$MIRA" lab status --json) || fail "mira lab status failed"
 id=$(printf '%s' "$status" | jq_ -r '.lab')
 url=$(printf '%s' "$status" | jq_ -r '.grafana_url // empty')
-LAB_DOCKER=${LAB_DOCKER:-docker --context $(printf '%s' "$status" | jq_ -r '.context')}
+context=$(printf '%s' "$status" | jq_ -r '.context // empty')
+if [ -z "$context" ]; then
+  context=${MIRA_DOCKER_CONTEXT:-default}
+  echo "dash-check $alias: mira lab status gives no context, using $context"
+fi
+LAB_DOCKER=${LAB_DOCKER:-docker --context $context}
 case $id in "$alias"-*) ;; *) fail "the running lab is $id" ;; esac
 [ -n "$url" ] || fail "lab $id runs without telemetry"
+printf '%s\n' "$url" | grep -Eq '^https?://(127\.0\.0\.1|localhost)(:[0-9]+)?(/[^@]*)?$' ||
+  fail "Grafana URL is not loopback: $url"
+# shellcheck disable=SC2086
+cid=$($LAB_DOCKER ps -q --filter "name=^clab-mira-compute-$id-node\$")
+[ -n "$cid" ] || fail "no container clab-mira-compute-$id-node"
 
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
@@ -32,16 +42,17 @@ for f in "$root/dashboards/00-overview.json" "$board"; do
   uid=$(jq_ -r '.uid' <"$f")
   curl -fsS -m 10 --retry 10 --retry-delay 3 --retry-all-errors -o /dev/null "$url/api/dashboards/uid/$uid" ||
     fail "Grafana has no board $uid"
-  jq_ -r '.panels[].targets[].expr' <"$f"
+  # Every panel's queries (rows nest theirs), and each label_values() variable as the query behind it.
+  jq_ -r '([.panels[]? | ., .panels[]?] | .[].targets[]?.expr // empty),
+    (.templating.list[]?.query | if type == "object" then .query else . end | strings
+      | capture("^label_values\\((?<m>.+), *(?<l>[A-Za-z_][A-Za-z0-9_]*)\\)$")
+      | "count by (\(.l)) (\(.m))")' <"$f"
 done >"$tmp/exprs"
 # shellcheck disable=SC2016 # a literal $ for sed
-sed 's/\$container/.*/g' "$tmp/exprs" | sort -u >"$tmp/todo"
+sed "s/\$container/$cid/g" "$tmp/exprs" | sort -u >"$tmp/todo"
 [ -s "$tmp/todo" ] || fail "no queries found"
 
 # The lab node's own series must be there too, not only those of the telemetry containers.
-# shellcheck disable=SC2086
-cid=$($LAB_DOCKER ps -q --filter "name=^clab-mira-compute-$id-node\$")
-[ -n "$cid" ] || fail "no container clab-mira-compute-$id-node"
 printf 'mira_cgroup_cpu_usage_seconds_total{container="%s"}\n' "$cid" >>"$tmp/todo"
 total=$(awk 'END {print NR}' "$tmp/todo")
 

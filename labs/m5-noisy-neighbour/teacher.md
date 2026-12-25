@@ -45,8 +45,8 @@ tens. The values above replace those.
 
 **Evidence:** `show` `pidstat -u -w 1 3` (`%CPU`, `%wait`, `CPU` columns), `mpstat -P ALL 1 1`, `ps -eo
 pid,psr,cls,ni,comm`, then `cat /proc/<pid>/cgroup`, `cat /proc/<pid>/status` (`Cpus_allowed_list`) and `cat
-/sys/fs/cgroup/batch/cpu.weight` with the group the process names. Board (if the lab has telemetry): container CPU and
-host run queue show that the CPU is busy, not which process or cgroup.
+/sys/fs/cgroup/batch/cpu.weight` with the group the process names. Board (if the lab has telemetry): "Busy time per CPU" (one
+CPU near 100%) and container CPU show that the CPU is busy, not which process or cgroup.
 
 **Ask:** "Which processes are allowed to run on the CPU the api runs on, and how would you check that?"
 
@@ -80,7 +80,7 @@ Measured:
 
 **Evidence:** Learner runs `cat /run/m5/stats` for p99. With `show`: `cat /sys/fs/cgroup/batch/cpu.weight`, `cat
 /sys/fs/cgroup/api/cpu.weight`, `pidstat -u 1 3` (`%wait` of `m5-api`), `cat /proc/<pid>/schedstat` twice (run time and
-wait time of the thread) and `cat /sys/fs/cgroup/batch/cpu.stat`. The board has no p99 and no `/batch` or `/api` split,
+wait time of the thread) and `cat /sys/fs/cgroup/batch/cpu.stat`. The board (if the lab has telemetry) has no p99 and no `/batch` or `/api` split,
 and a `cpu.max` cap on `/batch` does not show in its throttled time: read `batch/cpu.stat`.
 
 **Ask:** "Both groups want the CPU. With their two weights, what fraction does the service get? Is that enough?"
@@ -113,7 +113,7 @@ broken 522.
 
 **Evidence:** `show` `ps -eo pid,stat,comm` (not `T` or `Z`), `pidstat -u 1 3`, `cat /sys/fs/cgroup/batch/cpu.stat`
 twice (`usage_usec` must grow) and `cat /sys/fs/cgroup/batch/cpu.max`. The frozen state is in `cgroup.freeze`, which the
-learner reads. Board: container CPU stays near one CPU while the job runs.
+learner reads. Board (if the lab has telemetry): container CPU stays near one CPU while the job runs.
 
 **Ask:** "How would you show the owner of that job that it is still making progress?"
 

@@ -27,6 +27,8 @@ TAR_IMAGE        ?= debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a
 # Docs image = pinned mkdocs-material (images/dev/docs/Dockerfile); it also runs the wiki generator (python3).
 DOCS_IMAGE ?= mira-compute-dev-docs:local
 DOCS_PORT  ?= 8000
+# Grafana port of the tutor smoke: not the default, which another lab may hold.
+MIRA_GRAFANA_PORT ?= 13003
 WIKI_REF   ?= v$(VERSION)
 # The lab the GUI and tutor helpers use.
 LAB ?= m1
@@ -129,21 +131,18 @@ docs-build: docs-image ## Build docs into site/ with --strict
 docs-serve: docs-image ## Preview docs at http://localhost:8000
 	$(DOCKER) run --rm --user $(UID_GID) -p 127.0.0.1:$(DOCS_PORT):8000 -v "$(CURDIR)":/docs $(DOCS_IMAGE) serve -a 0.0.0.0:8000
 
-docs-leak-check: ## Fail if docs/ or dashboards/ could give away an answer
+docs-leak-check: ## Fail if docs/, dashboards/ or a task sheet could give away an answer
 	@rc=0; \
 	bad="$$(grep -rnE -e '-{2,}8<-{2,}' docs --include='*.md' --exclude-dir=plans \
 	  | grep -vE -e '-{2,}8<-{2,} +"(labs/[a-z0-9-]+/README\.md|CHANGELOG\.md)" *$$')"; \
 	[ -z "$$bad" ] || { echo "FAIL: snippet target is not a lab README:"; echo "$$bad"; rc=1; }; \
 	bad="$$(grep -rnE 'solution\.md|teacher\.md|teacher/answers' docs --exclude-dir=plans)"; \
 	[ -z "$$bad" ] || { echo "FAIL: docs/ names an answer file:"; echo "$$bad"; rc=1; }; \
-	if [ -f tools/leak-tokens.txt ]; then \
-	  dirs=docs; [ ! -d dashboards ] || dirs="docs dashboards"; \
-	  tokens="$$(grep -vE '^(#|$$)' tools/leak-tokens.txt)"; \
-	  if [ -n "$$tokens" ]; then \
-	    bad="$$(printf '%s\n' "$$tokens" | grep -rnF -f - $$dirs --exclude-dir=plans)"; \
-	    [ -z "$$bad" ] || { echo "FAIL: leak token found:"; echo "$$bad"; rc=1; }; \
-	  fi; \
-	else echo "docs-leak-check: no tools/leak-tokens.txt, token check skipped"; fi; \
+	tokens="$$(grep -vE '^(#|$$)' tools/leak-tokens.txt)"; \
+	[ -n "$$tokens" ] || { echo "FAIL: tools/leak-tokens.txt is missing or empty"; exit 1; }; \
+	paths="docs README.md CHANGELOG.md $(wildcard labs/*/README.md dashboards)"; \
+	bad="$$(printf '%s\n' "$$tokens" | grep -rnF -f - $$paths --exclude-dir=plans)"; \
+	[ -z "$$bad" ] || { echo "FAIL: leak token found:"; echo "$$bad"; rc=1; }; \
 	exit $$rc
 
 WIKI_RUN = $(DOCKER) run --rm --user $(UID_GID) -e HOME=/tmp -v "$(CURDIR)":/docs -w /docs --entrypoint python3 $(DOCS_IMAGE)
@@ -158,13 +157,13 @@ video-links: ## List the video and playlist placeholders in docs/
 	@grep -rnE '<!-- (video: [a-z0-9]+|playlist) -->' docs --include='*.md' --exclude-dir=plans
 
 video-urls: ## Print the panel and dashboard URLs of the running lab (LAB=m1 CTX=...)
-	LAB="$(LAB)" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/video-urls.sh
+	MIRA_LAB_HOME="$${MIRA_LAB_HOME:-$(LAB_HOME)}" LAB="$(LAB)" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/video-urls.sh
 
 tutor-smoke: dev-mira ## Drive `mira mcp` without a model (CTX=...)
-	MIRA_LAB_HOME="$(LAB_HOME)/tutor-smoke" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/tutor-smoke.sh
+	MIRA_LAB_HOME="$(LAB_HOME)/tutor-smoke" MIRA_GRAFANA_PORT="$(MIRA_GRAFANA_PORT)" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/tutor-smoke.sh
 
 dash-check: ## Every dashboard query of LAB returns data (lab running)
-	CTX="$(CTX)" MIRA="$(MIRA)" sh tools/dash-check.sh "$(LAB)"
+	MIRA_LAB_HOME="$${MIRA_LAB_HOME:-$(LAB_HOME)}" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/dash-check.sh "$(LAB)"
 
 panel-check: ## Check the panel API of LAB (lab running)
-	CTX="$(CTX)" MIRA="$(MIRA)" sh tools/panel-check.sh "$(LAB)"
+	MIRA_LAB_HOME="$${MIRA_LAB_HOME:-$(LAB_HOME)}" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/panel-check.sh "$(LAB)"

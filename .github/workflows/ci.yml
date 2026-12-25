@@ -31,7 +31,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - run: make docs-build docs-leak-check wiki-test wiki DOCKER=docker
+      - run: make wiki-test wiki DOCKER=docker
 
   image:
     name: image (${{ matrix.arch }})
@@ -122,6 +122,7 @@ jobs:
           - {arch: arm64, os: ubuntu-24.04-arm}
     env:
       LAB: ${{ matrix.lab }}
+      MIRA_DOCKER_CONTEXT: default
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

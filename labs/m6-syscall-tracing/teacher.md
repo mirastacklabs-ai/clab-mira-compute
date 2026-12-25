@@ -19,8 +19,8 @@
 **Proves:** the learner saw, from outside, which call the silent program repeats, on which path and with which error.
 
 **Evidence:** Learner runs `strace`. With `show`: `ps -eo pid,stat,wchan:32,comm` (alive, sleeping) and `cat
-/proc/<pid>/status` (`voluntary_ctxt_switches` grows when read twice: it wakes and sleeps again). The board shows
-context switches and almost no CPU, never syscalls.
+/proc/<pid>/status` (`voluntary_ctxt_switches` grows when read twice: it wakes and sleeps again). The board's
+context switches are VM-wide and don't single out the process; container CPU is near 0. No board shows syscalls.
 
 **Ask:** "The log is empty and the process is alive. What can you still watch it do from outside?"
 

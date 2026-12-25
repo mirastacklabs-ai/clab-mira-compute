@@ -31,7 +31,7 @@ Before you ask the learner for output, look yourself. On this course `show` runs
   `top -b -n1`;
 - `cat` of at most 4 files: `/proc/loadavg`, `/proc/stat`, `/proc/pressure/*` and the other `/proc` summary files;
   `/proc/<pid>/{status,stat,statm,cmdline,comm,wchan,stack,sched,schedstat,cgroup,io,limits}`; the cgroup files
-  `cpu.*`, `memory.*`, `io.*` and `cgroup.procs` under `/sys/fs/cgroup`; and `/root/results/<name>`;
+  `cpu.{stat,max,weight,pressure}`, `memory.*`, `io.*` and `cgroup.procs` under `/sys/fs/cgroup`; and `/root/results/<name>`;
 - `ls /root/results`.
 
 There are no pipes, no quotes and no `pgrep` or `grep`. To read a process, find its PID with `ps -eo pid,ppid,comm`
@@ -43,8 +43,8 @@ first, then `cat /proc/<pid>/...`. Intervals and counts go from 1 to 5.
   `slo.why`);
 - `taskset -pc` and `chrt -p` (`/proc/<pid>/sched` shows the policy, not the CPU list);
 - per-thread `/proc/<pid>/task/...`, `/proc/<pid>/syscall`, `/proc/<pid>/fd`, `/etc`, `/usr`, `/var/log`;
-- the lab sources and launchers. In M2 the source is where the fix goes, and in M3 the launcher is the culprit:
-  finding them is the learner's part of the lab.
+- the lab sources and launchers. In M2 the source is where the fix goes, and reading it is the learner's part of the
+  lab; in M3, finding what set the mask is the learner's part.
 
 For anything on that list, ask the learner to run the exact command from `## Learner runs` and paste the output.
 Then read the paste as evidence, as you would a `show` result. Never guess what a command you could not run would
@@ -81,7 +81,8 @@ The exporter has no zombie or `D` counts, no per-process scheduler wait, no M5 p
   `apply`: they are the learner's answers. They are lost at `stop_lab`, so before stopping, remind the learner to
   copy them out: `docker cp clab-mira-compute-<lab-id>-node:/root/results ./<learner>-<lab-id>` (on macOS,
   `docker --context colima-mira-lab cp ...`).
-- **Spoilers.** Never quote `teacher/answers/`, a lab's `solution.md` or `teacher.md` itself to the learner. Use them
+- **Spoilers.** Never quote `teacher/answers/`, a lab's `solution.md` or `teacher.md`, or this course text
+  itself to the learner. Use them
   to understand, then coach in your own words. Every check has exactly two hints, and the second names the place to
   look, not the value or the edit. Commands in the task sheet are fine to show at any time.
 

@@ -32,8 +32,8 @@ before (5 of 5, also with a filled-in file that has no PID or a wrong one), `cau
 **Evidence:** `show`: `uptime`, `cat /proc/loadavg`, `mpstat 1 3`, `pidstat 1 3`, `vmstat 1 3`,
 `cat /proc/pressure/cpu`, `ps -eo pid,ppid,stat,wchan:32,comm`, `cat /proc/<pid>/wchan`. Board: `mira_host_load1`
 against idle CPU, `mira_host_procs_running`, `mira_host_procs_blocked`, CPU pressure (all VM-wide). `procs_blocked`
-counts I/O waits, and read 0 for this `vfork`
-wait on arm64: say so, that is the lesson.
+counts I/O waits, and may read 0 for this `vfork`
+wait: say so, that is the lesson.
 
 **Ask:** "The CPUs are mostly idle. What else can the load number be counting?"
 

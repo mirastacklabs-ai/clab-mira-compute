@@ -59,7 +59,7 @@ The host exporter reads the VM and each container as a whole. It does not export
 
 - anything per process or per thread: states such as zombie or `D`, wait channels, signal masks or system calls;
 - the run delay of a process or cgroup (`schedstat`);
-- cgroups nested inside a container, such as M5's two groups, or their weights and quotas;
+- cgroups nested inside a container, or their weights and quotas;
 - the labs' own measurements, such as M5's p99 stretch or M8's service objective.
 
 Read those on the node, in the panel's check results or with the [AI tutor](../tutor.md).
@@ -68,3 +68,8 @@ Read those on the node, in the panel's check results or with the [AI tutor](../t
 while the load average is high.
 
 See the [metrics reference](../reference/metrics.md) for every series.
+
+## Security
+
+Grafana listens on loopback (`127.0.0.1`) only and lets an anonymous viewer in, with no login. That assumes a
+single-user machine: any other user or program on it can read the boards. Do not forward or publish the port.

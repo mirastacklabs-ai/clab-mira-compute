@@ -26,7 +26,7 @@ Measured on arm64 (colima-mira, 8 CPUs, kernel 7.3), 5 `mira lab check` runs bro
 **Proves:** the process table no longer collects dead entries (ticket symptom: the table grows).
 
 **Evidence:** `show` `ps -eo pid,ppid,stat,etime,comm` (read twice: count of entries and their `STAT`), `pstree -p`,
-`top -b -n1` (the task totals line). The board's fork rate shows churn, not the dead entries.
+`top -b -n1` (the task totals line). The board's (if the lab has telemetry) fork rate shows churn, not the dead entries.
 
 **Ask:** "Your ticket says the table grows. Which column of `ps` would tell you what kind of entries are new?"
 
@@ -81,7 +81,7 @@ Increase of `jobs=` in 2 s. Broken: 3 or 4, then 0 once the cap of 40 is reached
 **Proves:** the service that is running now would accept a request to stop (ticket symptom: deploys hang on stop).
 
 **Evidence:** `show` `ps -eo pid,ppid,etime,comm` for the PID, then `cat /proc/<pid>/status` (`SigIgn`, `SigCgt`). Bit
-14 is `SIGTERM`. The board shows no signal state.
+14 is `SIGTERM`. The board (if the lab has telemetry) shows no signal state.
 
 **Ask:** "A stop command sends a signal. What can a process do with a signal it receives?"
 
@@ -137,7 +137,7 @@ Time for a probe instance to stop. Broken: 99999 (no clean exit). Fixed: 1114 to
 
 **Evidence:** Learner runs `cat /run/m5/stats`. With `show`: `mpstat -P ALL 1 1`, `pidstat -u 1 3` (`%wait`, `CPU`),
 `cat /proc/<pid>/status` (`Cpus_allowed_list`), `cat /proc/<pid>/cgroup`, `cat /proc/<pid>/schedstat` twice and the
-`cpu.weight` files. The board shows CPU and CPU PSI, not p99 and not the nested groups.
+`cpu.weight` files. The board (if the lab has telemetry) shows CPU and CPU PSI, not p99 and not the nested groups.
 
 **Ask:** "The api needs little CPU. What could still make it wait, and how would you see that waiting?"
 
@@ -203,7 +203,7 @@ A stopped, frozen or killed job gives 0 or `NA`.
 **Proves:** all three symptoms stayed away long enough: at least 90% of the last 300 samples are good.
 
 **Evidence:** Learner runs `cat /run/m8/slo` and `tail /run/m8/slo.why`. With `show`: `ps -eo pid,ppid,stat,etime,comm`,
-`pidstat -u 1 3`, `cat /proc/<pid>/schedstat` of the api twice. The board shows CPU PSI and fork rate, not the SLO.
+`pidstat -u 1 3`, `cat /proc/<pid>/schedstat` of the api twice. The board (if the lab has telemetry) shows CPU PSI and fork rate, not the SLO.
 
 **Ask:** "You fixed it a minute ago. Why can the number over the last 5 minutes still be low?"
 

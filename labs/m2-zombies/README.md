@@ -34,7 +34,7 @@ The kernel sends the parent `SIGCHLD` when a child ends. A parent can use it in 
 Setting either one does not remove zombies that already exist.
 
 If a parent exits first, its children are **orphans**, and PID 1 adopts them. PID 1 then has to `wait` for them,
-also for the ones that are already zombies. In this container PID 1 is `tini`, which does.
+also for the ones that are already zombies. In this container PID 1 does.
 
 ## The service
 
@@ -65,7 +65,7 @@ make -C /root/m2-zombies-src install
 m2-ctl restart
 ```
 
-The old zombies disappear when their parent exits: `tini` adopts and reaps them. The service must still run jobs.
+The old zombies disappear when their parent exits: PID 1 adopts and reaps them. The service must still run jobs.
 
 Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps with one check.
 

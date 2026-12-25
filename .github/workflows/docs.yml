@@ -1,16 +1,19 @@
 # SPDX-License-Identifier: Apache-2.0
 name: docs
 
-# Docs on the GitHub wiki: on a v* tag, check the docs with `mkdocs build --strict`, generate the wiki pages from docs/
-# (tools/wiki: fails on a broken include, link, anchor or image), then replace the wiki content.
+# Docs on the GitHub wiki: after the release workflow of a v* tag succeeds, check the docs with `mkdocs build --strict`,
+# generate the wiki pages from docs/ (tools/wiki: fails on a broken include, link, anchor or image), then replace the
+# wiki content.
 # The wiki repo only exists after its first page: create any page in the Wiki tab once.
+# workflow_run, not `release: published`: a release created with GITHUB_TOKEN starts no workflow.
 # workflow_dispatch republishes by hand (run it on a tag, or on main).
 # Least privilege: the build job only reads; only the publish job has contents: write, and its token is handed to git
 # for the clone and the single `git push` of the wiki repo (checkout persists no credentials, nothing is checked out).
 
 on:
-  push:
-    tags: ["v*"]
+  workflow_run:
+    workflows: [release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -22,6 +25,12 @@ concurrency:
 
 jobs:
   build:
+    # Only a successful tag push of this repository: workflow_run also fires for failed runs and for forks.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -31,20 +40,23 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0 # full history for the ancestry guard
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       # Only commits that are on main may be published.
       - name: Commit must be on origin/main
+        env:
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           git fetch --no-tags origin main:refs/remotes/origin/main
-          git merge-base --is-ancestor "$GITHUB_SHA" refs/remotes/origin/main \
-            || { echo "FAIL: $GITHUB_SHA is not on origin/main"; exit 1; }
+          git merge-base --is-ancestor "$SHA" refs/remotes/origin/main \
+            || { echo "FAIL: $SHA is not on origin/main"; exit 1; }
 
       - name: Strict mkdocs build and leak check
         run: make docs-build docs-leak-check DOCKER=docker
 
       - name: Generator tests, then generate the wiki pages
         env:
-          REF_NAME: ${{ github.ref_name }}
+          REF_NAME: ${{ github.event.workflow_run.head_branch || github.ref_name }}
         run: make wiki-test wiki DOCKER=docker WIKI_REF="$REF_NAME"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -70,8 +82,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           WIKI_URL: https://github.com/${{ github.repository }}.wiki.git
-          REF_NAME: ${{ github.ref_name }}
-          SHA: ${{ github.sha }}
+          REF_NAME: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           set -euo pipefail
           auth="$(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 -w0)"

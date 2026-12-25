@@ -52,6 +52,9 @@ itself). `comm` and `cmdline` are the same thing. `docker top` PIDs are the node
 
 Needs `init_comm=tini` in the tree file. Measured: `init_comm=NA` before, `init_comm=tini` after.
 
+This is a constant observation check (PID 1 is always the same), an accepted exception to the live-evidence rule: a
+hand-written line passes it. Do not state the value to the learner.
+
 **Proves:** the learner looked up what runs as PID 1.
 
 **Evidence:** `show`: `cat /proc/1/comm`.

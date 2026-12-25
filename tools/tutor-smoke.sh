@@ -2,8 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # Drive `mira mcp` through a fixed tutor session on m1: no model needed.
 # Env: MIRA (mira binary), CTX (docker context), MIRA_LAB_HOME (under $HOME), MIRA_GRAFANA_PORT (optional).
-# Prints "PASS tutor-smoke" or "FAIL <step>: <response>".
+# Prints "PASS tutor-smoke" or "FAIL <step>: <response>". A watchdog ends a session that runs over 120 s.
+# A local run takes a slot of the lab VM first (.dev/vm-slot.sh).
 set -u
+# A write to a dead mira mcp must reach fail(), not end the script.
+trap '' PIPE
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MIRA=${MIRA:-$ROOT/.dev/mira}
@@ -15,12 +18,14 @@ cd "$ROOT" || exit 1
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/tutor-smoke.XXXXXX") || exit 1
 pid=""
+wd=""
 started=0
 id=0
 resp=""
 
 cleanup() {
   exec 3>&- 4<&-
+  if [ -n "$wd" ]; then kill "$wd" 2>/dev/null; wait "$wd" 2>/dev/null; fi
   if [ -n "$pid" ]; then kill "$pid" 2>/dev/null; wait "$pid" 2>/dev/null; fi
   if [ "$started" = 1 ]; then
     "$MIRA" lab stop --force >"$work/stop.log" 2>&1 || { echo "cleanup: lab stop failed:"; cat "$work/stop.log"; }
@@ -34,6 +39,18 @@ fail() {
   printf 'FAIL %s: %s\n' "$1" "$2"
   if [ -s "$work/mcp.log" ]; then echo "--- mira mcp stderr:"; tail -n 20 "$work/mcp.log"; fi
   exit 1
+}
+
+# watchdog <seconds>: kill mira mcp when the time is up. Sleeps in steps of 1 s, so none outlives the script.
+watchdog() {
+  t=0
+  while [ "$t" -lt "$1" ]; do
+    sleep 1
+    t=$((t + 1))
+    kill -0 "$pid" 2>/dev/null || return 0
+  done
+  printf 'FAIL watchdog: mira mcp still running after %s s\n' "$1"
+  kill "$pid" 2>/dev/null
 }
 
 # rpc <step> <method> <params>: send a request and read until its response; other messages are skipped.
@@ -66,6 +83,8 @@ has() {
   esac
 }
 
+"$MIRA" course check ./ >"$work/check.log" 2>&1 || fail course-check "$(cat "$work/check.log")"
+grep -q 'teacher yes, allowlist 9' "$work/check.log" || fail course-check "no 'teacher yes, allowlist 9' in: $(cat "$work/check.log")"
 "$MIRA" course add ./ >"$work/add.log" 2>&1 || fail course-add "$(cat "$work/add.log")"
 
 mkfifo "$work/in" "$work/out" || fail setup "mkfifo"
@@ -73,9 +92,12 @@ mkfifo "$work/in" "$work/out" || fail setup "mkfifo"
 pid=$!
 # Same order as the redirections above, or both sides block.
 exec 3>"$work/in" 4<"$work/out"
+watchdog 120 3>&- 4<&- &
+wd=$!
 
 rpc initialize initialize '{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"tutor-smoke","version":"1"}}'
 ok initialize
+has initialize 'This course: Linux Compute'
 printf '{"jsonrpc":"2.0","method":"notifications/initialized"}\n' >&3
 
 call course_status course_status '{}'
@@ -85,7 +107,7 @@ for n in 1 2 3 4 5 6 7 8; do has course_status "m$n-"; done
 for n in 1 2 3 4 5 6 7 8; do
   call "lab_info-m$n" lab_info "{\"lab\":\"m$n\",\"part\":\"teacher\"}"
   ok "lab_info-m$n"
-  has "lab_info-m$n" '## '
+  has "lab_info-m$n" '## Sim pitfalls'
 done
 
 # Set first: a start that fails half way still needs the stop.

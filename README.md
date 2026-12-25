@@ -33,11 +33,11 @@ before it tells, ties what you see to the concept behind it, follows the hint la
 you ask. The project ships no AI. Your assistant's provider sees what you say to it.
 
 ```json
-{"mcpServers": {"mira": {"command": "mira", "args": ["mcp", "--course", "compute"],
-  "env": {"MIRA_DOCKER_CONTEXT": "colima-mira-lab"}}}}
+{"mcpServers": {"mira": {"command": "mira", "args": ["mcp", "--course", "compute", "--context", "colima-mira-lab"]}}}
 ```
 
-Add that to your harness's MCP configuration and ask it to start the course. On Linux, leave out `env`.
+Add that to your harness's MCP configuration and ask it to start the course. That form is for macOS; on Linux, leave
+out `--context` and its value.
 
 Tested harnesses will be listed here before the release.
 
