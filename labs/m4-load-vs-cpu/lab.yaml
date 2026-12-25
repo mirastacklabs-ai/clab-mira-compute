@@ -18,7 +18,7 @@ tasks:
 checks:
   - id: t1-cause
     task: t1
-    desc: the saved file names the state, its meaning and the parent of the stuck tasks
+    desc: the saved file describes the stuck tasks seen on this node
     node: node
     cmd: sh /opt/lab/check-cause.sh
     expect:
@@ -26,7 +26,7 @@ checks:
     hints:
       - "High load, idle CPU: which process state counts toward load but uses no CPU? Look at the STAT column."
       - |-
-        `ps -eo pid,ppid,stat,wchan:32,comm | awk '$3 ~ /^D/'`; D is uninterruptible sleep. Write the key=value lines.
+        `ps -eo pid,ppid,stat,wchan:32,comm | awk '$3 ~ /^D/'` lists them. Name their state and their parent, then write the key=value lines shown in the task sheet.
   - id: t2-dstate
     task: t2
     desc: no task is left in D state
@@ -36,7 +36,7 @@ checks:
       number: {regex: '^dstate_max=([0-9]+)', op: "==", value: 0}
     hints:
       - "SIGTERM is caught; only a fatal signal ends a killable sleep. Something also restarts them."
-      - "`pkill -KILL -x m4-flusher; pkill -KILL -x m4-flush`."
+      - "Find who restarts the workers and end that first. Then use the signal that did end one worker on all that are left."
   - id: t2-supervisor
     task: t2
     desc: the supervisor is gone
@@ -46,12 +46,12 @@ checks:
       number: {regex: '^supervisor=([0-9]+)', op: "==", value: 0}
     hints:
       - "The workers come back because their parent restarts them."
-      - "Kill the parent first: `pkill -KILL -x m4-flusher`."
+      - "`ps -o ppid= -p <worker pid>` gives the parent. End it before the workers, or it starts new ones."
 solution:
   - task: t1
     node: node
     cmd: |-
-      n=$(ps -eo stat= | grep -c '^D'); p=$(ps -eo pid=,stat= | awk '$2 ~ /^D/ {print $1; exit}'); printf 'state=D\nmeaning=uninterruptible sleep\ncount=%s\nwchan=%s\nparent=%s\nload1=%s\n' "$n" "$(cat /proc/$p/wchan)" "$(cat /proc/$(ps -o ppid= -p $p | tr -d ' ')/comm)" "$(cut -d' ' -f1 /proc/loadavg)" > /root/results/m4-cause.txt
+      n=$(ps -eo stat= | grep -c '^D'); p=$(ps -eo pid=,stat= | awk '$2 ~ /^D/ {print $1; exit}'); printf 'state=D\nmeaning=uninterruptible sleep\npid=%s\ncount=%s\nwchan=%s\nparent=%s\nload1=%s\n' "$p" "$n" "$(cat /proc/$p/wchan)" "$(cat /proc/$(ps -o ppid= -p $p | tr -d ' ')/comm)" "$(cut -d' ' -f1 /proc/loadavg)" > /root/results/m4-cause.txt
   - task: t2
     node: node
     timeout: 30s

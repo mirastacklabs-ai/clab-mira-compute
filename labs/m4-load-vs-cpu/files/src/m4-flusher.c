@@ -1,7 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-// Supervises 6 m4-flush workers. Each worker vforks a child that never execs or
-// exits, so the worker sleeps in the kernel's killable wait (state D): it uses no
-// CPU and still counts in the load average. A dead worker is replaced after 1 s.
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -12,22 +9,21 @@
 
 #define WORKERS 6
 
-static void ignore_term(int sig)
+static void on_term(int sig)
 {
 	(void)sig;
 }
 
 static void worker(void)
 {
-	struct sigaction sa = {.sa_handler = ignore_term};
+	struct sigaction sa = {.sa_handler = on_term};
 
 	prctl(PR_SET_NAME, "m4-flush");
 	sigemptyset(&sa.sa_mask);
 	sigaction(SIGTERM, &sa, NULL);
-	// A handled signal does not end the wait; only a fatal one does.
 	if (vfork() == 0) {
 		for (;;)
-			syscall(SYS_ppoll, NULL, 0, NULL, NULL, 0); // pause; arm64 has no SYS_pause
+			syscall(SYS_ppoll, NULL, 0, NULL, NULL, 0);
 	}
 	_exit(1);
 }
@@ -40,6 +36,8 @@ static void start_worker(void)
 		worker();
 	if (pid < 0)
 		perror("fork");
+	else
+		fprintf(stderr, "worker %d started\n", (int)pid);
 }
 
 int main(void)
@@ -55,7 +53,7 @@ int main(void)
 				sleep(1);
 			continue;
 		}
-		fprintf(stderr, "worker %d ended, starting a new one\n", (int)pid);
+		fprintf(stderr, "worker %d ended\n", (int)pid);
 		sleep(1);
 		start_worker();
 	}

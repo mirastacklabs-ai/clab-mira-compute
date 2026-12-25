@@ -18,20 +18,23 @@ are also named `m4-flush`.
 
 ## Checks
 
-Measured on arm64 (colima-mira). The checks count tasks in this container and never read the load average.
+Measured on arm64 (colima-mira), 5 broken and 5 fixed runs. The checks count tasks in this container and never
+read the load average.
 
 ### t1-cause
 
-Needs `state=D`, a `meaning` containing `uninterruptible` and `parent=m4-flusher` in `m4-cause.txt`. Measured:
-`cause_ok=0` before, `cause_ok=1` after.
+Needs `state=D`, a `meaning` containing `uninterruptible`, `parent=m4-flusher` and, as `pid`, a worker PID that
+`/var/log/m4-flusher.log` lists as started. A copied answer file without a real PID fails. Measured: `cause_ok=0`
+before (5 of 5, also with a filled-in file that has no PID or a wrong one), `cause_ok=1` after (5 of 5).
 
 ### t2-dstate
 
-The highest number of `D` tasks in 3 samples, 1 s apart. Measured: `dstate_max=6` before, `dstate_max=0` after.
+The highest number of `D` tasks in 3 samples, 1 s apart. Measured: `dstate_max=6` before (5 of 5),
+`dstate_max=0` after (5 of 5).
 
 ### t2-supervisor
 
-The number of `m4-flusher` processes. Measured: `supervisor=1` before, `supervisor=0` after.
+The number of `m4-flusher` processes. Measured: `supervisor=1` before (5 of 5), `supervisor=0` after (5 of 5).
 
 ## Sim pitfalls
 

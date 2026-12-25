@@ -1,11 +1,12 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# t1-cause: cause_ok=1 when the saved file names the state, what it means and the
-# parent of the stuck tasks.
+# t1-cause: cause_ok=1 when the saved file names the state, what it means, the
+# parent of the stuck tasks and the PID of one worker of this run.
 f=/root/results/m4-cause.txt
+log=/var/log/m4-flusher.log
 ok=0
 if [ -r "$f" ]; then
-	ok=$(tr -d '\r' <"$f" | awk '
+	pid=$(tr -d '\r' <"$f" | awk '
 		{
 			eq = index($0, "=")
 			if (!eq) next
@@ -17,8 +18,12 @@ if [ -r "$f" ]; then
 		}
 		END {
 			ok = val["state"] == "D" && tolower(val["meaning"]) ~ /uninterruptible/ && val["parent"] == "m4-flusher"
-			print ok ? 1 : 0
+			if (ok && val["pid"] ~ /^[0-9]+$/) print val["pid"]
 		}')
+	# The PID ties the answer to the live system: a copied answer cannot know it.
+	if [ -n "$pid" ] && grep -qx "worker $pid started" "$log" 2>/dev/null; then
+		ok=1
+	fi
 else
 	echo "no $f yet" >&2
 fi

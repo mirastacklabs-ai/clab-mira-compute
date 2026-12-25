@@ -17,8 +17,8 @@ The CPUs are mostly idle, and six `m4-flush` tasks are in state `D`. Their paren
 n=$(ps -eo stat= | grep -c '^D')
 p=$(ps -eo pid=,stat= | awk '$2 ~ /^D/ {print $1; exit}')
 pp=$(ps -o ppid= -p "$p" | tr -d ' ')
-printf 'state=D\nmeaning=uninterruptible sleep\ncount=%s\nwchan=%s\nparent=%s\nload1=%s\n' \
-  "$n" "$(cat /proc/$p/wchan)" "$(cat /proc/$pp/comm)" "$(cut -d' ' -f1 /proc/loadavg)" > /root/results/m4-cause.txt
+printf 'state=D\nmeaning=uninterruptible sleep\npid=%s\ncount=%s\nwchan=%s\nparent=%s\nload1=%s\n' \
+  "$p" "$n" "$(cat /proc/$p/wchan)" "$(cat /proc/$pp/comm)" "$(cut -d' ' -f1 /proc/loadavg)" > /root/results/m4-cause.txt
 ```
 
 ## Task 2: Clear it

@@ -35,6 +35,7 @@ Save `/root/results/m4-cause.txt`:
 ```text
 state=<state letter of the stuck tasks>
 meaning=<what that state is called>
+pid=<PID of one of them>
 count=<how many tasks are in it>
 wchan=<kernel function they sleep in>
 parent=<command name of their parent>
@@ -56,5 +57,5 @@ Check your work with `mira lab check`; `mira lab hint <check-id>` helps with one
 | Real | Modelled or limited |
 |---|---|
 | The `D` state, `wchan` and the share of the load average it causes | The wait is a `vfork` that never ends, not slow storage or NFS |
-| Signal handling: `SIGTERM` is held back, `SIGKILL` ends the wait | A disk or NFS wait may not be killable at all |
+| Signal delivery and killable waits | A disk or NFS wait may not be killable at all |
 | The kernel of the lab VM does all of it | The load average includes every container on the VM |
