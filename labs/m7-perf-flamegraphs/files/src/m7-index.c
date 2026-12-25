@@ -116,6 +116,12 @@ static void bench(double seconds)
 		ops++;
 	} while (cpu_seconds(CLOCK_MONOTONIC) - start < seconds);
 	cpu = cpu_seconds(CLOCK_PROCESS_CPUTIME_ID) - cpu;
+	for (int n = 0; n < NREC; n++) {
+		records[n][0] = '#';
+		index_record(n);
+		sum = (sum ^ table[n].hash) * FNV_PRIME;
+		sum = (sum ^ hash_key(table[n].key)) * FNV_PRIME;
+	}
 	printf("ns_per_op=%.0f\nchecksum=%016llx\n", cpu * 1e9 / (double)ops, (unsigned long long)sum);
 }
 

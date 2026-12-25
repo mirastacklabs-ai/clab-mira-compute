@@ -30,7 +30,8 @@ fixed runs.
 ### t2-output
 
 The `checksum=` of the installed and the original binary must match. It covers the normalized keys and hashes of a
-fixed set of 64 records. It passes in the broken state too (5 of 5 runs, and 5 of 5 fixed): it only guards the fix.
+fixed set of 64 records, then changes each record and indexes it again, so a result cache keyed on the
+record number fails. It passes in the broken state too (5 of 5 runs, and 5 of 5 fixed): it only guards the fix.
 
 ### t2-speedup
 

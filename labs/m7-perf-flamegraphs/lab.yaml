@@ -24,7 +24,7 @@ checks:
     expect:
       regex: '^hot_function=normalize_key$'
     hints:
-      - "Sample it: `perf record -e cpu-clock -g -p <pid> -- sleep 10`, then `perf report --stdio --no-children`."
+      - "Sample it: `perf record -e cpu-clock -g -p <pid> -o /root/results/m7.perf.data -- sleep 10`, then `perf report -i /root/results/m7.perf.data --stdio --no-children 2>/dev/null`."
       - "The top self-time entry is the function to name: write `hot_function=<it>`."
   - id: t1-flame
     task: t1

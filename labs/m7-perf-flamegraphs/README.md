@@ -71,6 +71,17 @@ hot_function=<name>
 self_pct=<percent from perf report>
 ```
 
+### Recording again
+
+If you changed the program before you made the first recording, put the original source back, rebuild, restart and
+record again. Save your edited file first if you want to keep it.
+
+```sh
+cp /opt/lab/src/m7-index.c /root/m7-perf-flamegraphs-src/
+make -C /root/m7-perf-flamegraphs-src install
+m7-ctl restart
+```
+
 ## Task 2: Fix it and prove it
 
 Edit `/root/m7-perf-flamegraphs-src/m7-index.c`, then install and restart:
