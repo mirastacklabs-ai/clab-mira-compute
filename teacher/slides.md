@@ -91,7 +91,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 ### 3. The fault
 
 - `m2-spawner` forks a job every 500 ms and never waits
-- Capped at 40 zombies to protect the VM
+- Capped at 40 children in the table to protect the VM
 - A real leak runs until `pids.max` or `pid_max`
 
 > The cap is a lab safety measure, not Linux behaviour.
@@ -106,7 +106,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 
 ### 5. The fix
 
-- `signal(SIGCHLD, SIG_IGN)`, or `waitpid(-1, NULL, WNOHANG)` in the main loop
+- `signal(SIGCHLD, SIG_IGN)`, or `waitpid(-1, NULL, WNOHANG)` inside the `for` loop
 - Rebuild, `m2-ctl restart`
 - Old zombies are adopted by `tini` and reaped
 
@@ -191,7 +191,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 ### 3. The fault
 
 - `m4-flusher` supervises 6 `m4-flush` workers
-- Each waits in `vfork` for a child that never execs or exits
+- Each waits in `vfork` for a child that sleeps in `ppoll` and never execs or exits
 - State `D`, idle CPU
 
 > On a real server the usual cause is block I/O or NFS; here it is a vfork wait.
@@ -242,23 +242,23 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 
 - `m5-batch` weight 10000, `m5-api` weight 100, same CPU
 - The api gets about 1% under contention
-- p99 stretch (wall / CPU time) in the tens
+- p99 stretch (request time / CPU time) in the hundreds
 
-> Stretch 1.0 means no waiting.
+> Stretch 1.0 means no waiting beyond ordinary scheduling delay of up to 5 ms.
 
 ### 4. Protecting the api
 
-- Lower `batch/cpu.weight` to 1–10
+- Lower `batch/cpu.weight` to 1, 5 or 10
 - Or move batch to another CPU
 - Batch keeps running and keeps getting CPU
 
-> Equal weights give stretch about 2: equal share is not priority.
+> Equal weights give stretch about 5: equal share is not priority.
 
 ### 5. Caps and idle
 
-- `cpu.max` limits how much, not who goes first
-- `nice` and `SCHED_IDLE` rank tasks inside one cgroup
-- `cpu.idle` marks a whole cgroup idle
+- `cpu.max` limits how much, not who goes first: unreliable here
+- `nice` and `SCHED_IDLE` (`chrt -i`) rank tasks inside one cgroup: `chrt -i` fails here
+- The group is scheduled before the tasks in it
 
 > A per-task policy does not change the group's weight against its sibling.
 
@@ -268,7 +268,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 - Wait for the latency window to refresh
 - Do not kill someone's work
 
-> The stats window is 10 s.
+> The stats window is about 10 s.
 
 ## M6: Syscall tracing
 
@@ -298,7 +298,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 
 ### 4. Fault two
 
-- `m6-worker` takes two mutexes in opposite order
+- `m6-worker`: two threads meet, then take two mutexes in opposite order
 - Both threads sleep in `futex`
 - No heartbeat
 
@@ -336,12 +336,12 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 - Flame graph: width is samples, not time order
 - Frame pointers make `-g` work
 
-> A library function can own the self time while your function causes it.
+> An inlined function's time is counted in its caller.
 
 ### 3. The fault
 
 - `m7-index` calls `strlen` in the loop condition of `normalize_key`
-- 4096-byte key: O(n²)
+- `strlen` is inlined, so `normalize_key` owns the self time; 4096-byte key: O(n²)
 - The write into the key stops the compiler hoisting it
 
 > The other functions are O(n) so the profile has more than one bar.
@@ -352,7 +352,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 - `perf report --stdio --no-children`
 - `stackcollapse-perf.pl`, `flamegraph.pl`
 
-> Walk from the hot leaf up to the first function you own.
+> Record to `/root/results/m7.perf.data` once, before the fix; later recordings need another name.
 
 ### 5. The fix
 
