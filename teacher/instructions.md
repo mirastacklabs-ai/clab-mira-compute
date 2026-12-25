@@ -59,7 +59,7 @@ coach from what they paste. The tutor looks, the learner touches.
 
 ### Metrics: `query_metrics`
 
-`query_metrics` works only when the lab runs with telemetry; if it says telemetry is off, use `show`. Use it for
+M5 runs without telemetry. `query_metrics` works only when the lab runs with telemetry; if it says telemetry is off, use `show`. Use it for
 the signals the lab's dashboard shows, not as a general probe. Every metric starts with `mira_`. When you quote a
 number, say whose it is:
 

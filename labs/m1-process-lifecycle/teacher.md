@@ -50,7 +50,7 @@ itself). `comm` and `cmdline` are the same thing. `docker top` PIDs are the node
 
 ### t1-init
 
-Needs `init_comm=tini` in the tree file. Measured: `init_comm=NA` before, `init_comm=tini` after.
+Needs `init_comm=tini` in the tree file. Measured: `init_ok=0` before, `init_ok=1` after.
 
 This is a constant observation check (PID 1 is always the same), an accepted exception to the live-evidence rule: a
 hand-written line passes it. Do not state the value to the learner.

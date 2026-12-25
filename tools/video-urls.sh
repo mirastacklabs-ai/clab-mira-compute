@@ -20,9 +20,8 @@ jq_() { $DOCKER run --rm -i "$JQ_IMAGE" "$@"; }
 id=$(printf '%s' "$status" | jq_ -r '.lab // empty')
 url=$(printf '%s' "$status" | jq_ -r '.grafana_url // empty')
 case $id in "$alias"-*) ;; *) fail "the running lab is $id" ;; esac
-[ -n "$url" ] || fail "lab $id runs without telemetry"
-
 query='kiosk&theme=light&refresh=5s&from=now-10m&to=now'
 printf 'panel=http://127.0.0.1:%s/\n' "$PANEL_PORT"
+[ -n "$url" ] || { echo "no boards: lab $id runs without telemetry"; exit 0; }
 printf 'overview=%s/d/compute-overview?%s\n' "$url" "$query"
 printf 'board=%s/d/compute-%s?%s\n' "$url" "$alias" "$query"

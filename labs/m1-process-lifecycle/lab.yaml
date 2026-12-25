@@ -31,9 +31,9 @@ checks:
     desc: the name of PID 1 is saved
     node: node
     cmd: |-
-      cat /root/results/m1-tree.txt 2>/dev/null | awk -F= '{k = tolower($1); gsub(/[ \t\r]/, "", k)} k == "init_comm" {gsub(/[ \t\r]/, "", $2); v = $2} END {printf "init_comm=%s", (v == "" ? "NA" : v)}'
+      cat /root/results/m1-tree.txt 2>/dev/null | awk -F= '{k = tolower($1); gsub(/[ \t\r]/, "", k)} k == "init_comm" {gsub(/[ \t\r]/, "", $2); v = $2} END {printf "init_ok=%d", v == "tini"}'
     expect:
-      regex: '^init_comm=tini$'
+      number: {regex: '^init_ok=([0-9]+)', op: "==", value: 1}
     hints:
       - "Every container has a PID 1. What is its name? `cat /proc/1/comm`"
       - "The check reads an `init_comm=` line in /root/results/m1-tree.txt (Task 1). Its value is the name you read for PID 1."

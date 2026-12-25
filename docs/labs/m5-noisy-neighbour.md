@@ -31,8 +31,8 @@ docker exec -it clab-mira-compute-m5-noisy-neighbour-node bash                  
 mira lab panel
 ```
 
-The [panel](../gui/panel.md) shows the tasks, checks and hints. If the lab runs with telemetry, its dashboard is
-`compute-m5` in Grafana (see [Telemetry and dashboards](../gui/grafana.md)).
+The [panel](../gui/panel.md) shows the tasks, checks and hints. This lab runs without telemetry and has no
+dashboard: its timing margin needs a quiet VM.
 
 ## Ask the tutor
 

@@ -92,6 +92,8 @@ if [ -f "$tokens" ]; then
   grep -v -e '^$' -e '^#' "$tokens" >"$tmp/tokens" || true
   if [ -s "$tmp/tokens" ] && grep -h -o -F -f "$tmp/tokens" "$tmp"/body*.json >"$tmp/leaks"; then
     sort -u "$tmp/leaks"
+    # Where each one sits, to tell an answer in served text from a check's own expectation.
+    while IFS= read -r t; do grep -h -o -E ".{0,120}" "$tmp"/body*.json | grep -F -e "$t" | head -n 3; done <"$tmp/tokens"
     fail "panel JSON holds answer tokens"
   fi
   leak=clean

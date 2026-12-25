@@ -141,6 +141,8 @@ docs-leak-check: ## Fail if docs/, dashboards/ or a task sheet could give away a
 	[ -z "$$bad" ] || { echo "FAIL: docs/ names an answer file:"; echo "$$bad"; rc=1; }; \
 	tokens="$$(grep -vE '^(#|$$)' tools/leak-tokens.txt)"; \
 	[ -n "$$tokens" ] || { echo "FAIL: tools/leak-tokens.txt is missing or empty"; exit 1; }; \
+	bad="$$(grep -n 'regex:' $(wildcard labs/*/lab.yaml) | grep -F -e "$$tokens")"; \
+	[ -z "$$bad" ] || { echo "FAIL: an expect.regex holds an answer (a failed check prints it):"; echo "$$bad"; rc=1; }; \
 	paths="docs README.md CHANGELOG.md $(wildcard labs/*/README.md dashboards)"; \
 	bad="$$(printf '%s\n' "$$tokens" | grep -rnF -f - $$paths --exclude-dir=plans)"; \
 	[ -z "$$bad" ] || { echo "FAIL: leak token found:"; echo "$$bad"; rc=1; }; \

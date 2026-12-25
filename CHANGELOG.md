@@ -7,8 +7,8 @@ Needs mira-lab-core 0.3.0 or newer. On 0.2.0, stay on course 0.1.0.
 ### Added
 
 - AI tutor support: a course brief for the tutor, a read-only command allowlist, and notes for every lab.
-- Telemetry: every lab starts with a host exporter, VictoriaMetrics and Grafana, with an overview board and one board
-  per lab. The lab panel frames the overview board.
+- Telemetry: every lab but M5 starts with a host exporter, VictoriaMetrics and Grafana, with an overview board and one
+  board per lab. The lab panel frames the overview board. M5 runs without telemetry: its timing margin needs a quiet VM.
 - A documentation site, also published to the GitHub wiki.
 - `make video-urls`, `make dash-check`, `make panel-check` and `make tutor-smoke`.
 

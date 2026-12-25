@@ -116,7 +116,7 @@ jobs:
       fail-fast: false
       matrix:
         arch: [amd64, arm64]
-        lab: [m1, m2, m3, m4, m5, m6, m7, m8]
+        lab: [m1, m2, m3, m4, m6, m7, m8] # m5 runs without telemetry
         include:
           - {arch: amd64, os: ubuntu-24.04}
           - {arch: arm64, os: ubuntu-24.04-arm}

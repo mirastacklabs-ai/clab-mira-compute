@@ -42,7 +42,7 @@ perf shows the caller. Recording without `-g`, or with `-e cycles` (no PMU).
 
 **Details:**
 
-Needs `hot_function=normalize_key` in `/root/results/m7-hot.txt`, and the recording `/root/results/m7.perf.data`
+Needs `hot_function=normalize_key` in `/root/results/m7-hot.txt` (`hot_ok=1`), and the recording `/root/results/m7.perf.data`
 must show that symbol with the most self time of `m7-index`. Writing the answer file alone fails. `self_pct` is not
 checked. Measured on arm64: `NA` in 5 broken runs, `normalize_key` in 5 fixed runs (99.7% to 99.8% self time).
 

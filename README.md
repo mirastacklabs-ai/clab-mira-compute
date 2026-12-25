@@ -49,7 +49,8 @@ Tested harnesses will be listed here before the release.
 
 While a lab runs, `mira lab panel` serves its tasks, checks and hints at `http://127.0.0.1:13100`. In labs with
 telemetry on, `mira lab start` also adds a host exporter, VictoriaMetrics and Grafana, and the panel shows the
-course's overview dashboard. Each lab also has its own dashboard in Grafana. They show symptoms, not the fix.
+course's overview dashboard. Each of those labs also has its own dashboard in Grafana. They show symptoms, not the fix.
+M5 runs without telemetry.
 
 ## Labs
 
