@@ -42,6 +42,12 @@ trim() {
 }
 
 mkdir -p /run/m8
+# one monitor only: a second one would empty the ring and add samples of its own
+exec 9>/run/m8/slo.lock
+flock -n 9 || {
+	echo "m8-slo: already running" >&2
+	exit 1
+}
 : >"$ring"
 : >"$why"
 while :; do
