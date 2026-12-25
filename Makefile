@@ -24,6 +24,14 @@ SHELLCHECK_IMAGE ?= koalaman/shellcheck:v0.10.0@sha256:2097951f02e735b613f4a34de
 YAMLLINT_IMAGE   ?= cytopia/yamllint:latest@sha256:3e9eb827ab2b12a5ea5f49d4257bb3aca94bba9f1ba427c8bc7f2456385a5204
 TAR_IMAGE        ?= debian:trixie-slim@sha256:faa19aad47c2bab02ff384beff2e98af8a452d6a089015a639b502e123d48979
 
+# Docs image = pinned mkdocs-material (images/dev/docs/Dockerfile); it also runs the wiki generator (python3).
+DOCS_IMAGE ?= mira-compute-dev-docs:local
+DOCS_PORT  ?= 8000
+WIKI_REF   ?= v$(VERSION)
+# The lab the GUI and tutor helpers use.
+LAB ?= m1
+CTX ?= colima-mira-lab
+
 UID_GID := $(shell id -u):$(shell id -g)
 RUN      = $(DOCKER) run --rm --user $(UID_GID) -v "$(CURDIR)":/w -w /w
 
@@ -36,15 +44,16 @@ SYNC_M8 := m1-process-lifecycle:src/Makefile m2-zombies:src/m2-spawner.c m2-zomb
 
 .DEFAULT_GOAL := help
 .PHONY: help lint lint-md lint-sh lint-yaml version-check contract-check sync-m8 sync-m8-check validate dev-mira \
-        image image-smoke course.tar.gz verify
+        image image-smoke course.tar.gz verify docs-image docs-build docs-serve docs-leak-check wiki-test wiki \
+        video-links video-urls tutor-smoke dash-check panel-check
 
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z0-9_.-]+:.*## /{printf "  \033[36m%-15s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
 
-lint: lint-md lint-sh lint-yaml version-check contract-check sync-m8-check validate ## All checks
+lint: lint-md lint-sh lint-yaml version-check contract-check sync-m8-check validate docs-build docs-leak-check ## All checks
 
 lint-md: ## Lint Markdown
-	$(RUN) $(MDLINT_IMAGE) "**/*.md"
+	$(RUN) $(MDLINT_IMAGE) "**/*.md" "#site" "#wiki"
 
 lint-sh: ## shellcheck every *.sh and every script with a sh shebang under labs/*/files
 	@files="$$(for f in labs/*/files/*; do [ -f "$$f" ] || continue; \
@@ -110,3 +119,52 @@ course.tar.gz: ## Package the course
 verify: dev-mira ## Replay every lab (start, check, solution, check, destroy)
 	MIRA_LAB_HOME="$(LAB_HOME)" $(MIRA) course add ./
 	MIRA_LAB_HOME="$(LAB_HOME)" MIRA_DOCKER_CONTEXT=$(LAB_CONTEXT) $(MIRA) lab verify --all --course compute --verbose
+
+docs-image: ## Build the docs image (mkdocs-material)
+	$(DOCKER) build -q -t $(DOCS_IMAGE) images/dev/docs >/dev/null
+
+docs-build: docs-image ## Build docs into site/ with --strict
+	$(DOCKER) run --rm --user $(UID_GID) -v "$(CURDIR)":/docs $(DOCS_IMAGE) build --strict
+
+docs-serve: docs-image ## Preview docs at http://localhost:8000
+	$(DOCKER) run --rm --user $(UID_GID) -p 127.0.0.1:$(DOCS_PORT):8000 -v "$(CURDIR)":/docs $(DOCS_IMAGE) serve -a 0.0.0.0:8000
+
+docs-leak-check: ## Fail if docs/ or dashboards/ could give away an answer
+	@rc=0; \
+	bad="$$(grep -rnE -e '-{2,}8<-{2,}' docs --include='*.md' --exclude-dir=plans \
+	  | grep -vE -e '-{2,}8<-{2,} +"(labs/[a-z0-9-]+/README\.md|CHANGELOG\.md)" *$$')"; \
+	[ -z "$$bad" ] || { echo "FAIL: snippet target is not a lab README:"; echo "$$bad"; rc=1; }; \
+	bad="$$(grep -rnE 'solution\.md|teacher\.md|teacher/answers' docs --exclude-dir=plans)"; \
+	[ -z "$$bad" ] || { echo "FAIL: docs/ names an answer file:"; echo "$$bad"; rc=1; }; \
+	if [ -f tools/leak-tokens.txt ]; then \
+	  dirs=docs; [ ! -d dashboards ] || dirs="docs dashboards"; \
+	  tokens="$$(grep -vE '^(#|$$)' tools/leak-tokens.txt)"; \
+	  if [ -n "$$tokens" ]; then \
+	    bad="$$(printf '%s\n' "$$tokens" | grep -rnF -f - $$dirs --exclude-dir=plans)"; \
+	    [ -z "$$bad" ] || { echo "FAIL: leak token found:"; echo "$$bad"; rc=1; }; \
+	  fi; \
+	else echo "docs-leak-check: no tools/leak-tokens.txt, token check skipped"; fi; \
+	exit $$rc
+
+WIKI_RUN = $(DOCKER) run --rm --user $(UID_GID) -e HOME=/tmp -v "$(CURDIR)":/docs -w /docs --entrypoint python3 $(DOCS_IMAGE)
+
+wiki-test: docs-image ## Unit tests of the wiki generator (tools/wiki)
+	$(WIKI_RUN) -B -m unittest discover -s tools/wiki -t tools/wiki -v
+
+wiki: docs-image ## Generate the GitHub wiki pages from docs/ into wiki/
+	$(WIKI_RUN) -B tools/wiki/build_wiki.py --out wiki --ref "$(WIKI_REF)" --commit "$(shell git rev-parse --short HEAD 2>/dev/null)"
+
+video-links: ## List the video and playlist placeholders in docs/
+	@grep -rnE '<!-- (video: [a-z0-9]+|playlist) -->' docs --include='*.md' --exclude-dir=plans
+
+video-urls: ## Print the panel and dashboard URLs of the running lab (LAB=m1 CTX=...)
+	LAB="$(LAB)" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/video-urls.sh
+
+tutor-smoke: dev-mira ## Drive `mira mcp` without a model (CTX=...)
+	MIRA_LAB_HOME="$(LAB_HOME)/tutor-smoke" CTX="$(CTX)" MIRA="$(MIRA)" sh tools/tutor-smoke.sh
+
+dash-check: ## Every dashboard query of LAB returns data (lab running)
+	CTX="$(CTX)" MIRA="$(MIRA)" sh tools/dash-check.sh "$(LAB)"
+
+panel-check: ## Check the panel API of LAB (lab running)
+	CTX="$(CTX)" MIRA="$(MIRA)" sh tools/panel-check.sh "$(LAB)"

@@ -18,3 +18,7 @@
 course.tar.gz
 course.tar.gz.sha256
 *.tar.zst
+
+# Docs build output
+/site/
+/wiki/
