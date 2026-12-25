@@ -413,7 +413,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 - `/run/m8/slo.why` shows why a sample was bad: `stale`, `wait`, `zombie`, `term`, `down:<name>`, `stopped:<name>`
 - p99 (task 3) is what users feel, but it moves with the host, so the SLO counts the waiting
 
-> A green command is not a met SLO.
+> A green command is not a met SLO. Measured wait / run: fault 114 or more, fixed 0.44 or less, equal weights 3.0 to 3.7, which still fails.
 
 ### 6. The incident report
 
