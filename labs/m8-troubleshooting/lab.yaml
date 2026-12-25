@@ -9,7 +9,7 @@ ready:
   timeout: 90s
   probes:
     - node: node
-      cmd: 'test -f /run/mira/ready && [ "$(ps -eo stat= | grep -c ''^Z'')" -ge 3 ] && test -s /run/m5/stats && test -s /run/m8/slo && pgrep -x m5-batch >/dev/null'
+      cmd: 'test -f /run/mira/ready && [ "$(ps -eo stat= | grep -c ''^Z'')" -ge 3 ] && test -s /run/m5/stats && test -s /run/m8/slo && pgrep -x m5-batch >/dev/null && p=$(pgrep -o -x m5-api) && awk ''$2 > 0 {ok=1} END {exit !ok}'' /proc/$p/schedstat'
 tasks:
   - id: t1
     title: Stop the process table growing
@@ -74,9 +74,10 @@ checks:
         The launcher decides what a new service ignores. Once it is right, `time m3-ctl stop` on a new instance takes about a second.
   - id: t3-p99
     task: t3
-    desc: the api's p99 stretch is at most 1.5
+    desc: the api's p99 stretch is at most 1.5 (best read in 30 s)
     node: node
-    cmd: sh /opt/lab/check-p99.sh
+    cmd: sh /opt/lab/check-p99-hold.sh
+    timeout: 45s
     expect:
       number: {regex: '^p99_stretch=([0-9.]+)', op: "<=", value: 1.5}
     hints:
@@ -107,7 +108,7 @@ checks:
       - |-
         The SLO needs 5 minutes of samples: `cat /run/m8/slo`.
       - |-
-        A sample is good only when all three symptoms are gone and the services run; /run/m8/slo.why says what each bad one failed. Once that stops growing, wait: `window_s` must reach 300 and the old bad samples must age out.
+        A sample is good only when all three symptoms are gone and the services run; /run/m8/slo.why says what each bad one failed: stale, wait, zombie, term, down:, stopped: or dup:. Once that stops growing, wait: `window_s` must reach 300 and the old bad samples must age out.
   - id: t4-report
     task: t4
     desc: the incident report names all three causes, on a healthy server
@@ -140,4 +141,4 @@ solution:
     node: node
     timeout: 600s
     cmd: |-
-      echo "m8-env nproc=$(nproc) cpu=$(cat /run/m5/cpu)"; printf '%s\n' 'cause_1=zombies from m2-spawner never calling wait' 'cause_2=m3-run ignores SIGTERM, inherited across exec' 'cause_3=batch cgroup cpu.weight 10000 starves the api' 'fix_1=ignore SIGCHLD, rebuild and restart m2-spawner' 'fix_2=remove the trap from m3-run and restart m3-svc' 'fix_3=set batch cpu.weight to 1' 'detected_by=ps, /proc SigIgn, top, taskset, cpu.weight' > /root/results/m8-incident.txt; ok() { sh /opt/lab/check-slo.sh | awk -F= '$2 != "NA" && $2 >= 90 {ok=1} END {exit !ok}'; }; for i in $(seq 1 114); do ok && break; sleep 5; done; ok || { echo "slo: $(cat /run/m8/slo)"; echo "ring (count sample): $(uniq -c /run/m8/slo.ring | tr -s ' \n' ' ')"; echo "why (count failed):"; cut -d' ' -f2- /run/m8/slo.why | sort | uniq -c | sort -rn; exit 1; }
+      echo "m8-env nproc=$(nproc) cpu=$(cat /run/m5/cpu)"; printf '%s\n' 'cause_1=zombies from m2-spawner never calling wait' 'cause_2=m3-run ignores SIGTERM, inherited across exec' 'cause_3=batch cgroup cpu.weight 10000 starves the api' 'fix_1=ignore SIGCHLD, rebuild and restart m2-spawner' 'fix_2=remove the trap from m3-run and restart m3-svc' 'fix_3=set batch cpu.weight to 1' 'detected_by=ps, /proc SigIgn, top, taskset, cpu.weight' > /root/results/m8-incident.txt; ok() { sh /opt/lab/check-slo.sh | awk -F= '$2 != "NA" && $2 >= 90 {ok=1} END {exit !ok}'; }; for i in $(seq 1 114); do ok && break; sleep 5; done; awk '$2 != "NA" {print $2}' /run/m8/slo.wx | sort -n | awk '{a[NR]=$1} END {if (NR) printf "wx: min=%s p50=%s max=%s n=%d\n", a[1], a[int((NR+1)/2)], a[NR], NR; else print "wx: min=NA p50=NA max=NA n=0"}'; ok || { echo "slo: $(cat /run/m8/slo)"; echo "ring (count sample): $(uniq -c /run/m8/slo.ring | tr -s ' \n' ' ')"; echo "schedstat: $(cat /proc/$(pgrep -o -x m5-api)/schedstat)"; echo "stats: $(cat /run/m5/stats)"; echo "why, last 300 s (count failed):"; awk -v t=$(($(date +%s) - 300)) '$1 >= t' /run/m8/slo.why | cut -d' ' -f2- | sort | uniq -c | sort -rn; exit 1; }

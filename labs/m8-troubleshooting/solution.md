@@ -46,10 +46,11 @@ cat /proc/"$(pgrep -o -x m5-batch)"/cgroup /sys/fs/cgroup/batch/cpu.weight /sys/
 echo 1 > /sys/fs/cgroup/batch/cpu.weight
 ```
 
-`m5-batch` shares a CPU with `m5-api` and its cgroup has weight 10000 against 100 (M5). A weight up to 10 passes, as
+`m5-batch` shares a CPU with `m5-api` and its cgroup has weight 10000 against 100 (M5). Weight 1 passes, as
 does moving the job to another CPU with `taskset -a -pc 3 "$(pgrep -x m5-batch)"`.
 
-Not enough: weight 100 (equal shares are not priority); `chrt -i` on the job's threads (the group keeps its weight).
+Not enough: weight 100 (equal shares are not priority); weight 10 can fail t3 and 5 is borderline; `chrt -i` on the
+job's threads (the group keeps its weight).
 A cap such as `echo "3000 10000" > cpu.max` is not reliable: its period equals the API's.
 
 ## Task 4: Hold the SLO and report
@@ -66,6 +67,10 @@ fix_3=set batch cpu.weight to 1
 detected_by=ps, /proc SigIgn, top, taskset, cpu.weight
 END
 ```
+
+`/run/m8/slo.why` names what each bad sample failed: `stale` (no fresh api stats), `wait` (the api waited for a CPU),
+`zombie`, `term` (the service ignores `SIGTERM`), `down:<name>`, `stopped:<name>` or
+`dup:m5-api` (more than one api runs).
 
 ## Apply it all
 
