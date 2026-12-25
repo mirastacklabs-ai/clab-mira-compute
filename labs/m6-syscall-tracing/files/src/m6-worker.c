@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: Apache-2.0
 // m6-worker: a small two-thread worker with a heartbeat file.
+#include <errno.h>
 #include <fcntl.h>
 #include <pthread.h>
+#include <semaphore.h>
 #include <stdio.h>
 #include <sys/stat.h>
 #include <time.h>
@@ -11,10 +13,11 @@
 
 static pthread_mutex_t m1 = PTHREAD_MUTEX_INITIALIZER;
 static pthread_mutex_t m2 = PTHREAD_MUTEX_INITIALIZER;
-static pthread_barrier_t both_started;
+static sem_t started[2];
 
 struct order {
 	pthread_mutex_t *first, *second;
+	int self;
 };
 
 static void beat(void)
@@ -27,6 +30,18 @@ static void beat(void)
 	close(fd);
 }
 
+// Tells the other thread this one has started, then waits up to 2 s for it.
+static void rendezvous(int self)
+{
+	struct timespec deadline;
+
+	sem_post(&started[self]);
+	clock_gettime(CLOCK_REALTIME, &deadline);
+	deadline.tv_sec += 2;
+	while (sem_timedwait(&started[1 - self], &deadline) != 0 && errno == EINTR)
+		;
+}
+
 static void *run(void *arg)
 {
 	const struct order *o = arg;
@@ -34,7 +49,7 @@ static void *run(void *arg)
 
 	for (;;) {
 		pthread_mutex_lock(o->first);
-		pthread_barrier_wait(&both_started);
+		rendezvous(o->self);
 		nanosleep(&hold, NULL);
 		pthread_mutex_lock(o->second);
 		beat();
@@ -47,11 +62,11 @@ static void *run(void *arg)
 
 int main(void)
 {
-	static struct order a = {&m1, &m2}, b = {&m2, &m1};
+	static struct order a = {&m1, &m2, 0}, b = {&m2, &m1, 1};
 	pthread_t ta, tb;
 
-	if (pthread_barrier_init(&both_started, NULL, 2) != 0) {
-		fputs("pthread_barrier_init failed\n", stderr);
+	if (sem_init(&started[0], 0, 0) != 0 || sem_init(&started[1], 0, 0) != 0) {
+		fputs("sem_init failed\n", stderr);
 		return 1;
 	}
 	if (pthread_create(&ta, NULL, run, &a) != 0 || pthread_create(&tb, NULL, run, &b) != 0) {

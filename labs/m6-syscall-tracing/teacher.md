@@ -39,8 +39,6 @@ in 5 broken runs, `worker_ok=1` in 5 fixed runs.
 - The first field of `/proc/<pid>/task/*/syscall` is a number that differs by architecture (`futex` is 98 on arm64,
   202 on amd64). The name of the `wchan` function differs between kernel versions.
 - A typo in the config line leaves the program retrying: `strace` then shows the config being read every 200 ms.
-- The two threads meet at a barrier after their first lock, so the deadlock is certain. Changing only the lock
-  order in the source copy still hangs: the barrier must go too.
 - The slow-connect case (waiting on the network) is not part of this lab.
 
 ## If stuck

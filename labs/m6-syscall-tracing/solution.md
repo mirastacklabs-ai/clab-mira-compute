@@ -30,8 +30,7 @@ for t in /proc/$pid/task/*; do echo "$t $(cat $t/wchan) $(cat $t/syscall)"; done
 
 All three threads are in `futex`. Two wait with `FUTEX_WAIT_PRIVATE` on two different addresses: each holds one mutex
 and wants the other. The third is the main thread, waiting in `pthread_join` for them to finish. Nothing can wake any
-of them: a lock-order deadlock. The fix is in the code: every thread must take the locks in the same order
-(and the start-up barrier, which makes both take their first lock, must go).
+of them: a lock-order deadlock. The fix is in the code: every thread must take the locks in the same order.
 
 ```sh
 printf 'blocking_syscall=futex\nthreads_blocked=3\ncause=lock-order deadlock\n' > /root/results/m6-worker.txt
