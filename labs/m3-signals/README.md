@@ -75,7 +75,7 @@ culprit=<full path of the file that caused it>
 Fix the cause and restart the service. `m3-ctl stop` must now return in about 1 s, and `/run/m3/clean` must say
 `clean_exit=1`. Leave the service **running** at the end.
 
-Check your work with `mira lab check`; `mira lab hint <check-id>` helps with one check.
+Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps with one check.
 
 ## What's real vs modelled
 

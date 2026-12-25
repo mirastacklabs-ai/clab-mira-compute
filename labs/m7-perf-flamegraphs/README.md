@@ -102,7 +102,7 @@ m7-index --bench 1
 The checksum must be the same, and `ns_per_op` much lower. Profile again to see where the time goes now, into a
 new file (`-o /root/results/m7-after.perf.data`): the checks read your first recording.
 
-Check your work with `mira lab check`; `mira lab hint <check-id>` helps with one check.
+Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps with one check.
 
 ## What's real vs modelled
 

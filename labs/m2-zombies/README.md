@@ -64,7 +64,7 @@ m2-ctl restart
 
 The old zombies disappear when their parent exits: `tini` adopts and reaps them. The service must still run jobs.
 
-Check your work with `mira lab check`; `mira lab hint <check-id>` helps with one check.
+Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps with one check.
 
 ## What's real vs modelled
 

@@ -98,7 +98,7 @@ threads_blocked=<number of blocked threads>
 cause=<one phrase>
 ```
 
-Check your work with `mira lab check`; `mira lab hint <check-id>` helps with one check.
+Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps with one check.
 
 ## What's real vs modelled
 

@@ -50,7 +50,7 @@ Only `state`, `meaning`, `parent` and `pid` are checked. The other lines are for
 Try `kill -TERM` on one stuck task and look at it again. Then try `kill -KILL` and watch for a few seconds. Leave
 no task in state `D`, and nothing that brings one back.
 
-Check your work with `mira lab check`; `mira lab hint <check-id>` helps with one check.
+Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps with one check.
 
 ## What's real vs modelled
 

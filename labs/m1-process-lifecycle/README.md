@@ -50,7 +50,7 @@ signal=15
 reaper=<PID of the process that collected it>
 ```
 
-Check your work with `mira lab check`; `mira lab hint <check-id>` helps with one check.
+Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps with one check.
 
 ## What's real vs modelled
 
