@@ -70,6 +70,10 @@ Wait time / run time per second, arm64, 3 runs of 60 s each:
 | moved to CPU 0 | 0.00 to 0.44 |
 | weight 100 (equal) | 3.0 to 3.7 (stays bad) |
 
+All 6 partial fixes (one or two of the three faults) gave `good_pct` 0.0. `/run/m8/slo.wx` logs `<epoch> <ratio>`
+for the last 300 samples, `NA` when the api did not run or was restarted. The last solution step prints its
+`wx: min= p50= max= n=`. `M8_K` in the monitor's environment overrides the bound of 2.
+
 ### t4-report
 
 Needs `zombie`, `TERM` or `SIGTERM`, and `weight`, `cgroup` or `batch` in the file, the monitor running, and at least

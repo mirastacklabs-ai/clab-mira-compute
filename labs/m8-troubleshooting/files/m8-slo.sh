@@ -2,10 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # SLO monitor: one sample a second, the last 300 kept. slo.why says what each bad one failed.
 # For the api a sample needs fresh stats, and in that second CPU time used and a wait for a CPU
-# at most K times that time (/proc/<pid>/schedstat: run time, wait time).
-K=2
+# at most K times that time (/proc/<pid>/schedstat: run time, wait time). slo.wx logs that ratio.
+K=${M8_K:-2}
 ring=/run/m8/slo.ring
 why=/run/m8/slo.why
+wx=/run/m8/slo.wx
 out=/run/m8/slo
 
 api_fresh() {
@@ -16,14 +17,19 @@ api_fresh() {
 }
 
 # the oldest m5-api ran since the last sample, and did not wait more than K times that
+# sets x to wait time / run time since the last sample, NA when there is none
 api_wait() {
+	x=NA
 	if ! { p=$(pgrep -o -x m5-api) && read -r run wait _ <"/proc/$p/schedstat"; }; then
 		lp=''
 		return 1
 	fi
 	ok=1
-	if [ "$p" != "$lp" ] || [ $((run - lr)) -le 0 ] || [ $((wait - lw)) -gt $((K * (run - lr))) ]; then
+	if [ "$p" != "$lp" ] || [ $((run - lr)) -le 0 ]; then
 		ok=0
+	else
+		x=$(awk -v w=$((wait - lw)) -v r=$((run - lr)) 'BEGIN { printf "%.2f", w / r }')
+		[ $((wait - lw)) -le $((K * (run - lr))) ] || ok=0
 	fi
 	lp=$p lr=$run lw=$wait
 	[ "$ok" = 1 ]
@@ -67,11 +73,14 @@ flock -n 9 || {
 }
 : >"$ring"
 : >"$why"
+: >"$wx"
 lp='' lr='' lw=''
 while :; do
 	r=
 	api_fresh || r="$r stale"
 	api_wait || r="$r wait"
+	echo "$(date +%s) $x" >>"$wx"
+	trim "$wx"
 	table_ok || r="$r zombie"
 	stop_reason
 	running m2-spawner
