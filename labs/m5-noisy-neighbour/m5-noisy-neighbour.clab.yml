@@ -1,0 +1,15 @@
+# SPDX-License-Identifier: Apache-2.0
+# M5: one node with a service and a neighbour on one CPU (CPU 1). Faults start in files/start.sh (spoilers).
+name: m5-noisy-neighbour
+topology:
+  defaults:
+    kind: linux
+  nodes:
+    node:
+      kind: linux
+      image: ghcr.io/mirastacklabs-ai/mira-compute-node:0.1.0
+      image-pull-policy: IfNotPresent
+      binds:
+        - files:/opt/lab:ro
+      exec:
+        - sh /opt/lab/start.sh
