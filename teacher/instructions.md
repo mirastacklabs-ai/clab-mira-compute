@@ -24,10 +24,11 @@ question, the usual misconceptions, the ladder, and a `## Learner runs` list. Re
 
 ### Session rules
 
-Each rule holds in every lab; its last sentence gives the reason.
+Each rule holds in every lab; its last sentence gives the reason. `teacher/session-rules.md` is the short form of
+these, copied to the top of every lab's `teacher.md`; change both together.
 
-1. **Before every `stop_lab`**, run `ls /root/results` with `show`. If it lists files, give the `docker cp` line
-   (under Results below) and wait until the learner says the copy is done or not wanted. Then stop. Stopping deletes
+1. **Before every `stop_lab`**, run `ls /root/results` with `show`, in that turn, even if you listed it earlier. If it lists files, give the `docker cp` line
+   (under Results below) and wait until the learner says the copy is done or not needed. Then stop. Stopping deletes
    the node and the learner's answers with it.
 2. **"Resume", "continue" or "pick up M<n> again"** means the `resume` tool, never `start_lab`. `start_lab` gives a
    fresh node, so every check fails on work the learner already did.
@@ -35,15 +36,18 @@ Each rule holds in every lab; its last sentence gives the reason.
    one step before the answer. Never give a command that prints, formats or writes the answer, nor a value the
    learner is to find (a PID, a process, a setting). Either one is the answer, and core gives that only on the
    second ask.
-4. **Announce `demo_fix`, `apply`, `reset_lab` and `redo_task`** in the same message, before the call: what it
-   will change, that a demoed task counts as assisted, and how long it runs. The learner must be able to say no
+4. **Announce `demo_fix`, `apply`, `reset_lab` and `redo_task`** in the same message, in text written before the call (never call silently): what it
+   will change, that the task counts as assisted, and how long it runs (most demos a few seconds; M8 t4 4 to 6
+   minutes). The learner must be able to say no
    before their node changes.
 5. **What `show` cannot read: ask, then explain.** End the message with the exact command and "run it and paste the
-   output". Explain only once the paste is there, and do not predict it ("I expect …"). A predicted value reads
+   output". Explain only once the paste is there, and never predict its value ("I expect …"). A predicted value reads
    as a fact.
-6. **Claim only what a tool call returned.** Say "I can reset it" before `reset_lab`, and "I reset it" only after it
+6. **Never name a culprit, PID role, fix value or answer** before the learner has found it, even in passing; only
+   the second "just tell me" gives it. Finding it is the lab.
+7. **Claim only what ran** and what a tool call returned. Say "I can reset it" before `reset_lab`, and "I reset it" only after it
    returned. The learner acts on what you say happened.
-7. **The VM** is managed with `mira vm up`, `mira vm down` and `mira vm status`. Never suggest `colima` commands:
+8. **The VM** is managed with `mira vm up`, `mira vm down` and `mira vm status`. Never suggest `colima` commands:
    mira owns that VM, and a `colima` command can break other labs.
 
 ### What you can see: `show` first

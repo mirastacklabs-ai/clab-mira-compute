@@ -46,14 +46,14 @@ SYNC_M8 := m1-process-lifecycle:src/Makefile m2-zombies:src/m2-spawner.c m2-zomb
   m5-noisy-neighbour:check-p99.sh m5-noisy-neighbour:check-batch.sh
 
 .DEFAULT_GOAL := help
-.PHONY: help lint lint-md lint-sh lint-yaml version-check contract-check sync-m8 sync-m8-check validate dev-mira \
+.PHONY: help lint lint-md lint-sh lint-yaml version-check contract-check sync-m8 sync-m8-check sync-rules sync-rules-check validate dev-mira \
         image image-smoke course.tar.gz verify docs-image docs-build docs-serve docs-leak-check wiki-test wiki \
         video-links video-urls tutor-smoke dash-check panel-check
 
 help: ## Show this help
 	@awk 'BEGIN{FS=":.*## "} /^[a-zA-Z0-9_.-]+:.*## /{printf "  \033[36m%-15s\033[0m %s\n",$$1,$$2}' $(MAKEFILE_LIST)
 
-lint: lint-md lint-sh lint-yaml version-check contract-check sync-m8-check validate docs-build docs-leak-check ## All checks
+lint: lint-md lint-sh lint-yaml version-check contract-check sync-m8-check sync-rules-check validate docs-build docs-leak-check ## All checks
 
 lint-md: ## Lint Markdown
 	$(RUN) $(MDLINT_IMAGE) "**/*.md" "#site" "#wiki"
@@ -61,7 +61,7 @@ lint-md: ## Lint Markdown
 lint-sh: ## shellcheck every *.sh and every script with a sh shebang under labs/*/files
 	@files="$$(for f in labs/*/files/*; do [ -f "$$f" ] || continue; \
 	  case "$$f" in (*.sh) echo "$$f" ;; (*) if head -n1 "$$f" | grep -q '^#!.*sh'; then echo "$$f"; fi ;; esac; done)"; \
-	if [ -z "$$files" ]; then echo "lint-sh: no scripts"; else echo "lint-sh:" $$files; $(RUN) $(SHELLCHECK_IMAGE) -s sh $$files; fi
+	if [ -z "$$files" ]; then echo "lint-sh: no scripts"; else echo "lint-sh:" $$files; $(RUN) $(SHELLCHECK_IMAGE) -s sh $$files tools/sync-rules.sh; fi
 
 lint-yaml: ## Lint YAML
 	$(RUN) $(YAMLLINT_IMAGE) --strict course.yaml $(wildcard labs/*/*.yaml labs/*/*.clab.yml .github/workflows/*.yml)
@@ -94,6 +94,12 @@ sync-m8-check: ## Fail if m8's copies drifted (skips source labs that are not th
 	  [ -d labs/$${p%%:*} ] || continue; \
 	  cmp labs/$${p%%:*}/files/$${p#*:} $(M8)/$${p#*:} || { echo "FAIL: $(M8)/$${p#*:} drifted: make sync-m8"; rc=1; }; \
 	done; exit $$rc
+
+sync-rules: ## Put teacher/session-rules.md at the top of every labs/*/teacher.md
+	sh tools/sync-rules.sh
+
+sync-rules-check: ## Fail if a teacher.md drifted from teacher/session-rules.md
+	sh tools/sync-rules.sh --check
 
 validate: dev-mira ## core's own validation of every lab
 	MIRA_LAB_HOME="$(LAB_HOME)/validate" $(MIRA) course add ./
