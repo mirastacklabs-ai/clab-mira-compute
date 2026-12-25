@@ -376,7 +376,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 
 - API slow, deploys hang on stop, process table growing
 - No cause given
-- SLO: at least 99% good samples over 5 minutes
+- SLO: at least 90% good samples over 5 minutes
 
 > Run it like a real incident: one person types, one keeps notes.
 
@@ -408,7 +408,8 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 
 - `cat /run/m8/slo`
 - Bad samples age out after 300 s
-- A good sample needs all three conditions
+- A good sample: all three symptoms gone and the services running
+- `/run/m8/slo.why` shows why a sample was bad
 
 > A green command is not a met SLO.
 

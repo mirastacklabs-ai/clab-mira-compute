@@ -86,5 +86,5 @@ Checks: `t1-zombies`, `t1-running`, `t2-sigign`, `t2-stop`, `t3-p99`, `t3-batch`
 |---|---|---|---|
 | Triage | Finds all three faults | Records a tool for each cause in `detected_by` | Shows an order of attack and what was ruled out |
 | Fixes (t1–t3) | Six checks pass, services still running | Verifies each fix before the next | Explains the side effects each shortcut would have had |
-| SLO (t4) | `slo_good_pct` at least 99 (`t4-slo`) | Explains the three conditions of a good sample | Explains the 300 s window and the 3 bad samples of budget |
+| SLO (t4) | `slo_good_pct` at least 90 (`t4-slo`) | Explains the conditions of a good sample, using `slo.why` | Explains the 300 s window and the budget of 30 bad samples |
 | Report (t4) | `cause_1`–`cause_3`, `fix_1`–`fix_3`, `detected_by` saved (`t4-report`) | Each cause states a mechanism, not a symptom | Adds prevention or alerting for each cause |
