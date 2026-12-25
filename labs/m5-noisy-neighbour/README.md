@@ -26,12 +26,12 @@ With cgroup v2, the CPU is shared between groups first, then between the tasks i
   want the CPU.
 - `/proc/<pid>/cgroup` names the group of a process. Its files are under `/sys/fs/cgroup/`.
 
-The service here handles one request every 10 ms, and each needs 2 ms of CPU. Its latency metric is the
-**stretch**: the time a request takes divided by the CPU time it used. 1.0 means it was never interrupted, 3.0
-means it waited twice as long as it worked. A wait of up to 5 ms to get onto the CPU is ordinary scheduling delay
-and is not counted; a longer one is counted in full, and requests that pile up behind it count too. A ratio stays comparable between fast and slow machines. Every second
-the service writes `p99_stretch`, `p50_stretch`, the number of requests (`n`, up to the last 1000) and a
-timestamp to `/run/m5/stats`.
+The service here handles one request every 10 ms, and each needs 2 ms of CPU. Its latency metric is the **stretch**:
+the time a request takes divided by the CPU time it used. 1.0 means it was never interrupted, 3.0 means it waited
+twice as long as it worked. A wait of up to 5 ms to get onto the CPU is ordinary scheduling delay and is not
+counted; a longer one is counted in full, and requests that pile up behind it count too. A ratio stays comparable
+between fast and slow machines. Every second the service writes `p99_stretch`, `p50_stretch`, the number of requests
+(`n`, up to the last 1000) and a timestamp to `/run/m5/stats`.
 
 ## Task 1: Find the neighbour
 

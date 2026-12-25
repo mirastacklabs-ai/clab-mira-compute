@@ -9,7 +9,7 @@ ready:
   timeout: 60s
   probes:
     - node: node
-      cmd: 'test -f /run/mira/ready && test -s /run/m5/stats'
+      cmd: 'test -f /run/mira/ready && test -s /run/m5/stats && pgrep -x m5-batch >/dev/null'
 tasks:
   - id: t1
     title: Find the neighbour
@@ -26,9 +26,9 @@ checks:
       ok=0; p=$(pgrep -o -x m5-batch); a=$(pgrep -o -x m5-api)
       if [ -r "$f" ] && [ -n "$p" ] && [ -n "$a" ]; then
         g=$(cut -d: -f3 "/proc/$p/cgroup"); w=$(get hog_weight)
-        [ "$(get hog_comm)" = m5-batch ] && [ "$(get hog_cgroup)" = "$g" ] \
+        [ "$(get hog_comm)" = m5-batch ] && { h=$(get hog_cgroup); [ "$h" = /batch ] || [ "$h" = "$g" ]; } \
           && { [ "$w" = 10000 ] || [ "$w" = "$(cat "/sys/fs/cgroup$g/cpu.weight")" ]; } \
-          && [ "$(get shared_cpu)" = "$(taskset -pc "$a" | awk -F': ' '{print $2}')" ] && ok=1
+          && { c=$(get shared_cpu); [ "$c" = "$(cat /run/m5/cpu)" ] || [ "$c" = "$(taskset -pc "$a" | awk -F': ' '{print $2}')" ]; } && ok=1
       fi
       printf 'diag_ok=%s' "$ok"
     expect:
@@ -45,7 +45,7 @@ checks:
       number: {regex: '^p99_stretch=([0-9.]+)', op: "<=", value: 1.5}
     hints:
       - "cpu.weight sets each cgroup's share only when both want the CPU. Compare the weights of the two cgroups."
-      - "The api needs only 20% of the CPU, but the moment it wants it. Set the batch cgroup's cpu.weight far below the api's, wait 10 s for the p99 window, and go lower if that is not enough."
+      - "The api needs only 20% of the CPU, but the moment it wants it. Which knob sets the batch cgroup's share against the api's? Change it and wait 10 s."
   - id: t2-batch
     task: t2
     desc: the batch job still runs and gets CPU
@@ -65,4 +65,4 @@ solution:
     node: node
     timeout: 90s
     cmd: |-
-      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && for i in $(seq 1 60); do sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}' && break; sleep 1; done
+      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && for i in $(seq 1 30); do sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}' && break; sleep 1; done; sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}'

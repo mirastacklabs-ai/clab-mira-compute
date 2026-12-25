@@ -41,8 +41,9 @@ tens. The values above replace those.
 
 ### t1-diag
 
-Needs `hog_comm=m5-batch`, the live cgroup of `m5-batch`, `hog_weight` equal to 10000 or to that group's current
-weight, and `shared_cpu` equal to the CPU of the running `m5-api`. It fails if either app is not running. Measured:
+Needs `hog_comm=m5-batch`, `hog_cgroup` equal to `/batch` or the live cgroup of `m5-batch`, `hog_weight` equal to
+10000 or to that group's current weight, and `shared_cpu` equal to the CPU the apps started on (`/run/m5/cpu`) or
+that of the running `m5-api`, so a correct diagnosis still passes after a fix. It fails if either app is not running. Measured:
 `diag_ok=0` before, `diag_ok=1` after.
 
 ### t2-p99
