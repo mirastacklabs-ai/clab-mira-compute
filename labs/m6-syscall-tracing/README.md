@@ -5,8 +5,11 @@ each one is waiting for, from the outside.
 
 ```sh
 mira lab start compute/m6
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m6-syscall-tracing-node bash   # macOS
+docker exec -it clab-mira-compute-m6-syscall-tracing-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 

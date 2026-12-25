@@ -1,6 +1,6 @@
 # M8 solution
 
-Run these on the node (`mira lab shell node`). The three faults are independent, so any order works.
+Run these on the node (`docker exec -it clab-mira-compute-m8-troubleshooting-node bash`; on macOS add `--context colima-mira-lab` after `docker`; the tutor's `Shell:` line is the same command). The three faults are independent, so any order works.
 
 ## Task 1: Stop the process table growing
 

@@ -4,8 +4,11 @@ Level: L1. Nothing is broken here: you observe a small family of running process
 
 ```sh
 mira lab start compute/m1
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m1-process-lifecycle-node bash   # macOS
+docker exec -it clab-mira-compute-m1-process-lifecycle-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 
