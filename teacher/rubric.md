@@ -23,7 +23,7 @@ Checks: `t1-parent`, `t2-zombies`, `t2-running`. Results: `m2-parent.txt`.
 
 | Criterion | Pass | Merit | Distinction |
 |---|---|---|---|
-| Diagnosis (t1) | `parent_pid`, `parent_comm=m2-spawner`, `zombies` saved (`t1-parent`) | Shows the `Z` state and PPID output that led there | Explains why zombies carry the parent's name and why the count stops at 40 |
+| Diagnosis (t1) | `parent_pid`, `parent_comm=m2-spawner`, `zombie_pid`, `zombies` saved (`t1-parent`) | Shows the `Z` state and PPID output that led there | Explains why zombies carry the parent's name and why the count stops at the cap of 40 |
 | Fix (t2) | `zombies_max=0` and `jobs_delta` at least 2 (`t2-zombies`, `t2-running`) | Fixes the source, rebuilds and restarts; says why the old zombies vanished | Compares `SIG_IGN` with a `WNOHANG` loop, including placement and lost exit statuses |
 | Explanation | Says a zombie is already dead | Says why `kill -9` has no effect | Covers `SIGCHLD`, adoption by `tini` and the real limits (`pids.max`, `pid_max`) |
 
@@ -33,7 +33,7 @@ Checks: `t1-diag`, `t2-sigign`, `t2-stop`. Results: `m3-diagnosis.txt`.
 
 | Criterion | Pass | Merit | Distinction |
 |---|---|---|---|
-| Diagnosis (t1) | `ignored`, `sigign`, `culprit` saved (`t1-diag`) | Decodes the mask by bit number | Explains why the K&R idiom in `m3-svc` keeps the inherited ignore |
+| Diagnosis (t1) | `ignored`, `culprit` and the real `sigign` mask saved (`t1-diag`) | Decodes the mask by bit number | Explains why the K&R idiom in `m3-svc` keeps the inherited ignore |
 | Fix (t2) | `term_ignored=0` and `stop_ms` under 5000 (`t2-sigign`, `t2-stop`) | Removes only the TERM ignore, restarts, shows `clean_exit=1`; service left running | Shows `SigCgt` now has bit `0x4000` and explains what the drain protects |
 | Explanation | Says TERM was ignored | Says ignores survive `exec`, handlers do not | Relates to `nohup`, service wrappers and SIGTERM then SIGKILL timeouts |
 
@@ -43,7 +43,7 @@ Checks: `t1-cause`, `t2-dstate`, `t2-supervisor`. Results: `m4-cause.txt`.
 
 | Criterion | Pass | Merit | Distinction |
 |---|---|---|---|
-| Diagnosis (t1) | `state=D`, `meaning`, `parent=m4-flusher` saved (`t1-cause`) | Also records `count`, `wchan`, `load1`, `cpu_idle_pct` and reads them together | Explains why idle CPUs and load about 6 higher agree, and that load is VM-wide |
+| Diagnosis (t1) | `state=D`, `meaning`, `parent=m4-flusher` and a worker `pid` saved (`t1-cause`) | Also records `count`, `wchan`, `load1`, `cpu_idle_pct` and reads them together | Explains why idle CPUs and load about 6 higher agree, and that load is VM-wide |
 | Fix (t2) | No `D` tasks and no supervisor (`t2-dstate`, `t2-supervisor`) | Stops the supervisor first and says why | Explains why TERM failed and KILL worked, and when KILL would not |
 | Explanation | Says D is uninterruptible sleep | Says load counts runnable and D tasks | Contrasts the lab's vfork wait with real block I/O or NFS stalls |
 
@@ -64,8 +64,8 @@ Checks: `t1-diag`, `t1-report`, `t2-diag`. Results: `m6-report-diag.txt`, `m6-re
 | Criterion | Pass | Merit | Distinction |
 |---|---|---|---|
 | Diagnosis (t1) | `blocking_syscall`, `errno`, `path` saved (`t1-diag`) | Shows the retry interval from `strace -tt` | Explains `open` versus `openat` and the cost of tracing |
-| Fix (t1) | The app writes a fresh `status=ok` report (`t1-report`) | Creates the config and watches the next retry succeed, no restart | Suggests what the program should have logged |
-| Diagnosis (t2) | `futex`, `threads_blocked` at least 2, deadlock cause saved (`t2-diag`) | Shows each thread's `wchan` or syscall and tells main from the two lockers | Draws the A and B lock cycle and proposes a single lock order |
+| Fix (t1) | The running app keeps rewriting a `status=ok` report (`t1-report`) | Creates the config and watches the next retry succeed, no restart | Suggests what the program should have logged |
+| Diagnosis (t2) | `futex`, `threads_blocked` 2 or 3, deadlock cause saved (`t2-diag`) | Shows each thread's `wchan` or syscall and tells main from the two lockers | Draws the A and B lock cycle and proposes a single lock order |
 | Explanation | Says what each program waits for | Separates a retry loop from a blocked wait | Says why a restart cannot fix the deadlock |
 
 ## M7: `m7-perf-flamegraphs`
@@ -74,7 +74,7 @@ Checks: `t1-hot`, `t1-flame`, `t2-output`, `t2-speedup`. Results: `m7.perf.data`
 
 | Criterion | Pass | Merit | Distinction |
 |---|---|---|---|
-| Profile (t1) | `hot_function=normalize_key` and a valid flame graph (`t1-hot`, `t1-flame`) | Explains `self_pct` and reads the graph width correctly | Explains where `strlen` samples appear and how they belong to `normalize_key` |
+| Profile (t1) | `hot_function=normalize_key` and a valid flame graph (`t1-hot`, `t1-flame`) | Explains `self_pct` and reads the graph width correctly | Explains why inlined `strlen` shows as `normalize_key` self time |
 | Fix (t2) | Same checksum and speedup at least 10 (`t2-output`, `t2-speedup`) | Explains the O(n²) cost and states measured `ns_per_op` before and after | Profiles again and names the next hottest function |
 | Explanation | Says the function was slow | Says why the compiler could not hoist `strlen` | Discusses sampling versus tracing and `cpu-clock` without a PMU |
 
