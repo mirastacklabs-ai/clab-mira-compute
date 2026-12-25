@@ -5,8 +5,11 @@ service without killing the other job.
 
 ```sh
 mira lab start compute/m5
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m5-noisy-neighbour-node bash   # macOS
+docker exec -it clab-mira-compute-m5-noisy-neighbour-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 

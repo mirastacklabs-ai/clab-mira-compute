@@ -4,8 +4,11 @@ Level: L4, capstone. You get a ticket, not a diagnosis.
 
 ```sh
 mira lab start compute/m8
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m8-troubleshooting-node bash   # macOS
+docker exec -it clab-mira-compute-m8-troubleshooting-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## The ticket
 

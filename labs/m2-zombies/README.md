@@ -4,8 +4,11 @@ Level: L2. A small job service is filling the process table with dead processes.
 
 ```sh
 mira lab start compute/m2
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m2-zombies-node bash   # macOS
+docker exec -it clab-mira-compute-m2-zombies-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 

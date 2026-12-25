@@ -4,8 +4,11 @@ Level: L3. A service indexes records, and it is far slower than it should be. Fi
 
 ```sh
 mira lab start compute/m7
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m7-perf-flamegraphs-node bash   # macOS
+docker exec -it clab-mira-compute-m7-perf-flamegraphs-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 

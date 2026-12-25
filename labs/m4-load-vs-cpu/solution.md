@@ -1,6 +1,6 @@
 # M4 solution
 
-Run these on the node (`mira lab shell node`).
+Run these on the node (`docker exec -it clab-mira-compute-m4-load-vs-cpu-node bash`; on macOS add `--context colima-mira-lab` after `docker`; the tutor's `Shell:` line is the same command).
 
 ## Task 1: Explain the load
 
