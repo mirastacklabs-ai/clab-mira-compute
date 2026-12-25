@@ -1,6 +1,4 @@
 // SPDX-License-Identifier: Apache-2.0
-// A small service: it serves fake requests until SIGTERM, then drains and exits.
-// State (pid, clean) goes to $M3_STATE, default /run/m3.
 #include <errno.h>
 #include <signal.h>
 #include <stdio.h>
@@ -19,7 +17,6 @@ static void on_term(int sig)
 	stopping = 1;
 }
 
-// Sleeps the full time, even when a signal interrupts it.
 static void msleep(long ms)
 {
 	struct timespec t = { ms / 1000, ms % 1000 * 1000000L };
@@ -28,7 +25,6 @@ static void msleep(long ms)
 		;
 }
 
-// Writes "<key><value>\n" to path through a rename, so readers never see half a file.
 static int write_file(const char *path, const char *key, long value)
 {
 	char tmp[512];
@@ -55,11 +51,9 @@ int main(void)
 	snprintf(clean_path, sizeof(clean_path), "%s/clean", dir);
 	setvbuf(stdout, NULL, _IOLBF, 0);
 
-	// Install the handler, but leave SIGTERM ignored if whoever started us ignored it.
 	if (signal(SIGTERM, on_term) == SIG_IGN)
 		signal(SIGTERM, SIG_IGN);
 
-	// The pid file comes last: whoever reads it can signal us at once.
 	unlink(clean_path);
 	if (write_file(pid_path, "", (long)getpid()) != 0)
 		return 1;

@@ -1,11 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# t2-stop: start a throwaway m3-svc through /usr/local/bin/m3-run, send SIGTERM and
-# print stop_ms=<time to a clean exit>, or stop_ms=99999. The learner's own
-# service (state in /run/m3) is never touched.
 probe=/run/m3-probe
 
-# kill every m3-svc that runs with the probe state directory
 reap_probe() {
 	for p in $(pgrep -x m3-svc); do
 		if grep -qzx "M3_STATE=$probe" "/proc/$p/environ" 2>/dev/null; then
@@ -22,6 +18,8 @@ now_ms() {
 	echo $(($(date +%s%N) / 1000000))
 }
 
+trap reap_probe EXIT
+trap 'exit 1' INT TERM
 reap_probe
 rm -rf "$probe"
 mkdir -p "$probe"
@@ -49,5 +47,4 @@ if [ -n "$pid" ]; then
 else
 	echo "the probe did not start: check /usr/local/bin/m3-run" >&2
 fi
-reap_probe
 printf 'stop_ms=%s' "$ms"

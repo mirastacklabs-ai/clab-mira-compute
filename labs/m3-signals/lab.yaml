@@ -25,7 +25,7 @@ checks:
       number: {regex: '^diag_ok=([0-9]+)', op: "==", value: 1}
     hints:
       - "Look at the service's signal masks: `grep Sig /proc/$(cat /run/m3/pid)/status`. Which bit is set in SigIgn?"
-      - "0x4000 is bit 14, signal 15, SIGTERM. Ignored signals are inherited across exec: read /usr/local/bin/m3-run."
+      - "Turn each set bit into a signal number (`kill -l <n>` names it). Ignored signals are inherited across exec: find out how m3-ctl launches the service."
   - id: t2-sigign
     task: t2
     desc: the running service no longer ignores SIGTERM
@@ -36,7 +36,7 @@ checks:
       number: {regex: '^term_ignored=([0-9]+)', op: "==", value: 0}
     hints:
       - "A process can't un-ignore a signal it never handles; restart it from a launcher that doesn't ignore TERM."
-      - "Delete the `trap '' TERM HUP` line (or make it `trap '' HUP`) in /usr/local/bin/m3-run, then `m3-ctl restart`."
+      - "Follow m3-ctl to the launcher script. Look for what it does with signals before `exec`, and remember that a running process keeps its dispositions."
   - id: t2-stop
     task: t2
     desc: a service started by m3-run stops cleanly on SIGTERM
@@ -47,7 +47,7 @@ checks:
       number: {regex: '^stop_ms=([0-9]+)', op: "<", value: 5000}
     hints:
       - "The check starts its own copy through /usr/local/bin/m3-run and sends SIGTERM."
-      - "Fix m3-run first; `m3-ctl stop; m3-ctl start` should take about a second."
+      - "The launcher decides what a new service ignores. Once it is right, `time m3-ctl stop` on a new instance takes about a second."
 solution:
   - task: t1
     node: node
@@ -57,4 +57,4 @@ solution:
     node: node
     timeout: 30s
     cmd: |-
-      sed -i '/^trap /d' /usr/local/bin/m3-run && m3-ctl restart && for i in $(seq 1 10); do p=$(pgrep -o -x m3-svc) && [ $(( (0x$(awk '/^SigIgn/ {print $2}' /proc/$p/status) >> 14) & 1 )) -eq 0 ] && break; sleep 1; done
+      sed -i '/^trap /d' /usr/local/bin/m3-run && m3-ctl restart && for i in $(seq 1 10); do p=$(pgrep -o -x m3-svc) && [ $(( (0x$(awk '/^SigIgn/ {print $2}' /proc/$p/status) >> 14) & 1 )) -eq 0 ] && break; sleep 1; done; p=$(pgrep -o -x m3-svc) && [ $(( (0x$(awk '/^SigIgn/ {print $2}' /proc/$p/status) >> 14) & 1 )) -eq 0 ]

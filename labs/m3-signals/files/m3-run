@@ -1,5 +1,4 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# m3-run: launch m3-svc. "Protect the service from stray signals."
 trap '' TERM HUP
 exec /usr/local/bin/m3-svc

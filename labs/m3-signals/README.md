@@ -66,7 +66,7 @@ Save `/root/results/m3-diagnosis.txt`:
 
 ```text
 ignored=<name of the ignored signal that matters>
-sigign=<SigIgn mask as shown in /proc>
+sigign=<SigIgn mask of the unfixed service, as shown in /proc>
 culprit=<full path of the file that caused it>
 ```
 
