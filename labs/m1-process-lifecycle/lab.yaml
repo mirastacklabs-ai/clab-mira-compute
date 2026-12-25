@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+id: m1-process-lifecycle
+module: M1
+title: Process lifecycle
+summary: Read a live process tree from /proc and ps, then watch a parent learn how its child died.
+topology: m1-process-lifecycle.clab.yml
+telemetry: false
+ready:
+  timeout: 120s
+  probes:
+    - node: node
+      cmd: 'test -f /run/mira/ready && [ "$(pgrep -c -x m1-leaf)" -eq 2 ] && [ "$(cat /proc/1/comm)" = tini ]'
+tasks:
+  - id: t1
+    title: Map the process tree
+  - id: t2
+    title: Watch exit and wait
+checks:
+  - id: t1-tree
+    task: t1
+    desc: the saved tree matches the live m1 processes
+    node: node
+    cmd: sh /opt/lab/check-tree.sh
+    expect:
+      number: {regex: '^tree_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "List every process with its parent: `ps -eo pid,ppid,comm`. Which ones start with m1-?"
+      - |-
+        `ps -eo pid=,ppid=,comm= | awk '$3 ~ /^m1-/ {printf "pid=%s ppid=%s comm=%s\n", $1, $2, $3}' > /root/results/m1-tree.txt`
+  - id: t1-init
+    task: t1
+    desc: the name of PID 1 is saved
+    node: node
+    cmd: |-
+      cat /root/results/m1-tree.txt 2>/dev/null | awk -F= '{k = tolower($1); gsub(/[ \t\r]/, "", k)} k == "init_comm" {gsub(/[ \t\r]/, "", $2); v = $2} END {printf "init_comm=%s", (v == "" ? "NA" : v)}'
+    expect:
+      regex: '^init_comm=tini$'
+    hints:
+      - "Every container has a PID 1. What is its name? `cat /proc/1/comm`"
+      - "Append `init_comm=tini` to the file."
+  - id: t2-reap
+    task: t2
+    desc: a leaf killed with SIGTERM was reaped by the saved worker
+    node: node
+    cmd: sh /opt/lab/check-reap.sh
+    expect:
+      number: {regex: '^reap_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "Pick one m1-leaf, note its PPID, then `kill -TERM <pid>` and read /run/m1/reaped.log."
+      - "Write pid=<leaf>, signal=15 and reaper=<its PPID> on three lines to /root/results/m1-reap.txt."
+solution:
+  - task: t1
+    node: node
+    cmd: |-
+      ps -eo pid=,ppid=,comm= | awk '$3 ~ /^m1-/ {printf "pid=%s ppid=%s comm=%s\n", $1, $2, $3}' > /root/results/m1-tree.txt && echo "init_comm=$(cat /proc/1/comm)" >> /root/results/m1-tree.txt
+  - task: t2
+    node: node
+    timeout: 30s
+    cmd: |-
+      leaf=$(pgrep -x m1-leaf | head -n1); w=$(ps -o ppid= -p "$leaf" | tr -d ' '); kill -TERM "$leaf"; for i in $(seq 1 15); do grep -q "reaped pid=$leaf signal=15 " /run/m1/reaped.log && break; sleep 1; done; printf 'pid=%s\nsignal=15\nreaper=%s\n' "$leaf" "$w" > /root/results/m1-reap.txt; grep -q "reaped pid=$leaf signal=15 " /run/m1/reaped.log
