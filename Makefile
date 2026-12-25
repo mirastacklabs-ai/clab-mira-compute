@@ -48,7 +48,7 @@ lint-md: ## Lint Markdown
 
 lint-sh: ## shellcheck every *.sh and every script with a sh shebang under labs/*/files
 	@files="$$(for f in labs/*/files/*; do [ -f "$$f" ] || continue; \
-	  case "$$f" in *.sh) echo "$$f" ;; *) if head -n1 "$$f" | grep -q '^#!.*sh'; then echo "$$f"; fi ;; esac; done)"; \
+	  case "$$f" in (*.sh) echo "$$f" ;; (*) if head -n1 "$$f" | grep -q '^#!.*sh'; then echo "$$f"; fi ;; esac; done)"; \
 	if [ -z "$$files" ]; then echo "lint-sh: no scripts"; else $(RUN) $(SHELLCHECK_IMAGE) -s sh $$files; fi
 
 lint-yaml: ## Lint YAML
