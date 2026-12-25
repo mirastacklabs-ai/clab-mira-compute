@@ -58,8 +58,8 @@ jobs:
           set -o pipefail
           export MIRA_LAB_HOME="$RUNNER_TEMP/mira-home"
           C=clab-mira-compute-m8-troubleshooting-node
-          (while sleep 2; do
-             h=$(awk '$1=="cpu" || $1=="cpu2" {printf "%s=%s ", $1, $9}' /proc/stat)
+          (set +e; while sleep 2; do
+             h=$(awk '$1=="cpu" || $1=="cpu2" {printf "%s=%s idle_%s=%s ", $1, $9, $1, $5}' /proc/stat || true)
              c=$(docker exec $C sh -c 'cat /run/m5/stats; echo; echo "ring=$(tail -n1 /run/m8/slo.ring)"; tail -n1 /run/m8/slo.why 2>/dev/null' 2>/dev/null | tr "\n" " ")
              echo "$(date +%s) $h $c"
            done) > samp.log 2>&1 &
