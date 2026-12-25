@@ -4,7 +4,7 @@ module: M1
 title: Process lifecycle
 summary: Read a live process tree from /proc and ps, then watch a parent learn how its child died.
 topology: m1-process-lifecycle.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:

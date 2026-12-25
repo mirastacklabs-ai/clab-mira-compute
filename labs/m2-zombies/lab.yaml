@@ -4,7 +4,7 @@ module: M2
 title: Zombies and orphans
 summary: A job service leaves dead children behind. Find the parent, then make it collect them.
 topology: m2-zombies.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 60s
   probes:

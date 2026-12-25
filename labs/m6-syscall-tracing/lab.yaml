@@ -4,7 +4,7 @@ module: M6
 title: Syscall tracing
 summary: Use strace and /proc to find what a silent, stuck program is waiting for.
 topology: m6-syscall-tracing.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:

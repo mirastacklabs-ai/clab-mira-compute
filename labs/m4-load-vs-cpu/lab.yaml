@@ -4,7 +4,7 @@ module: M4
 title: Load average vs CPU %
 summary: Explain a high load average on idle CPUs, find the uninterruptible tasks and clear them.
 topology: m4-load-vs-cpu.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:

@@ -1,0 +1,9 @@
+{
+  "uid": "compute-overview",
+  "title": "Compute overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "5s",
+  "time": {"from": "now-10m", "to": "now"},
+  "panels": []
+}

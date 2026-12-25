@@ -4,7 +4,7 @@ module: M8
 title: "Incident: the server is slow"
 summary: A ticket with three symptoms and no cause. Triage the server, fix it without collateral damage, hold an SLO.
 topology: m8-troubleshooting.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 90s
   probes:

@@ -4,7 +4,7 @@ module: M3
 title: Signals
 summary: Find out why a service ignores SIGTERM and make it shut down gracefully.
 topology: m3-signals.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:
