@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: Apache-2.0
+id: m2-zombies
+module: M2
+title: Zombies and orphans
+summary: A job service leaves dead children behind. Find the parent, then make it collect them.
+topology: m2-zombies.clab.yml
+telemetry: false
+ready:
+  timeout: 60s
+  probes:
+    - node: node
+      cmd: 'test -f /run/mira/ready && [ "$(ps -eo stat= | grep -c ''^Z'')" -ge 3 ]'
+tasks:
+  - id: t1
+    title: Find the zombies and their parent
+  - id: t2
+    title: Stop the build-up and keep the service
+checks:
+  - id: t1-parent
+    task: t1
+    desc: the saved parent of the zombies is right
+    node: node
+    cmd: sh /opt/lab/check-parent.sh
+    expect:
+      number: {regex: '^parent_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "Zombies show state Z. Their PPID column tells you who should have waited for them."
+      - |-
+        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'`, then `ps -o pid,comm -p <ppid>`. Write parent_pid=, parent_comm=, zombie_pid= (the PID of one of its zombies) and zombies= on four lines to /root/results/m2-parent.txt.
+  - id: t2-zombies
+    task: t2
+    desc: no zombie stays in the process table
+    node: node
+    # a zombie counts once it is 2 s old (etimes), so one that a waitpid loop collects on its next tick does not
+    cmd: |-
+      max=0; for i in 1 2 3; do [ "$i" -eq 1 ] || sleep 1; n=$(ps -eo stat=,etimes= | awk '$1 ~ /^Z/ && $2 >= 2 {c++} END {print c+0}'); [ "$n" -le "$max" ] || max=$n; done; printf 'zombies_max=%s' "$max"
+    expect:
+      number: {regex: '^zombies_max=([0-9]+)', op: "==", value: 0}
+    hints:
+      - "A zombie can't be killed: it is already dead. Its parent must call wait(), or exit so PID 1 adopts and reaps it."
+      - "In /root/m2-zombies-src/m2-spawner.c, tell the kernel how to treat SIGCHLD, or call waitpid() where it runs again and again (`man 2 waitpid`). Then rebuild with `make -C /root/m2-zombies-src install` and restart with `m2-ctl`."
+  - id: t2-running
+    task: t2
+    desc: the service is still running jobs
+    node: node
+    cmd: |-
+      j() { sed -n 's/^jobs=//p' /run/m2/jobs 2>/dev/null; }; up() { pgrep -x -r D,R,S m2-spawner >/dev/null; }; d=NA; if up; then a=$(j); sleep 2; b=$(j); if up && [ -n "$a" ] && [ -n "$b" ]; then d=$((b - a)); fi; fi; printf 'jobs_delta=%s' "$d"
+    expect:
+      number: {regex: '^jobs_delta=([0-9]+)', op: ">=", value: 2}
+    hints:
+      - "The service must keep running jobs after your fix."
+      - "`m2-ctl` controls the service. A process that is stopped runs no jobs, and a failed build leaves the old program in place. Compare `jobs=` in /run/m2/jobs twice, a few seconds apart."
+solution:
+  - task: t1
+    node: node
+    cmd: |-
+      set -- $(ps -eo pid=,ppid=,stat= | awk '$3 ~ /^Z/ {print $1, $2; exit}'); n=$(ps -eo stat= | grep -c '^Z'); printf 'parent_pid=%s\nparent_comm=%s\nzombie_pid=%s\nzombies=%s\n' "$2" "$(cat /proc/$2/comm)" "$1" "$n" > /root/results/m2-parent.txt
+  - task: t2
+    node: node
+    timeout: 60s
+    cmd: |-
+      sed -i 's|/\* TODO: setup \*/|signal(SIGCHLD, SIG_IGN);|' /root/m2-zombies-src/m2-spawner.c && make -C /root/m2-zombies-src install && m2-ctl restart && for i in $(seq 1 20); do [ "$(ps -eo stat= | grep -c '^Z')" -eq 0 ] && break; sleep 1; done; [ "$(ps -eo stat= | grep -c '^Z')" -eq 0 ]

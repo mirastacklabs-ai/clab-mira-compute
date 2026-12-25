@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: Apache-2.0
+id: m3-signals
+module: M3
+title: Signals
+summary: Find out why a service ignores SIGTERM and make it shut down gracefully.
+topology: m3-signals.clab.yml
+telemetry: false
+ready:
+  timeout: 120s
+  probes:
+    - node: node
+      cmd: 'test -f /run/mira/ready && test -s /run/m3/pid && kill -0 "$(cat /run/m3/pid)"'
+tasks:
+  - id: t1
+    title: Find why the service will not stop
+  - id: t2
+    title: Make it stop gracefully
+checks:
+  - id: t1-diag
+    task: t1
+    desc: the saved diagnosis names the ignored signal and what ignored it
+    node: node
+    cmd: sh /opt/lab/check-diag.sh
+    expect:
+      number: {regex: '^diag_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "Look at the service's signal masks: `grep Sig /proc/$(cat /run/m3/pid)/status`. Which bit is set in SigIgn?"
+      - "Turn each set bit into a signal number (`kill -l <n>` names it). Ignored signals are inherited across exec: find out how m3-ctl launches the service."
+  - id: t2-sigign
+    task: t2
+    desc: the running service no longer ignores SIGTERM
+    node: node
+    cmd: |-
+      p=$(pgrep -o -x m3-svc); m=$(awk '/^SigIgn:/ {print $2}' "/proc/${p:-none}/status" 2>/dev/null); if [ -n "$m" ]; then v=$(( (0x$m >> 14) & 1 )); else v=NA; fi; printf 'term_ignored=%s' "$v"
+    expect:
+      number: {regex: '^term_ignored=([0-9]+)', op: "==", value: 0}
+    hints:
+      - "A process can't un-ignore a signal it never handles; restart it from a launcher that doesn't ignore TERM."
+      - "Follow m3-ctl to the launcher script. Look for what it does with signals before `exec`, and remember that a running process keeps its dispositions."
+  - id: t2-stop
+    task: t2
+    desc: a service started by m3-run stops cleanly on SIGTERM
+    node: node
+    cmd: sh /opt/lab/check-stop.sh
+    timeout: 20s
+    expect:
+      number: {regex: '^stop_ms=([0-9]+)', op: "<", value: 5000}
+    hints:
+      - "The check starts its own copy through /usr/local/bin/m3-run and sends SIGTERM."
+      - "The launcher decides what a new service ignores. Once it is right, `time m3-ctl stop` on a new instance takes about a second."
+solution:
+  - task: t1
+    node: node
+    cmd: |-
+      p=$(cat /run/m3/pid); printf 'ignored=SIGTERM\nsigign=%s\nculprit=/usr/local/bin/m3-run\n' "$(awk '/^SigIgn/ {print $2}' /proc/$p/status)" > /root/results/m3-diagnosis.txt
+  - task: t2
+    node: node
+    timeout: 30s
+    cmd: |-
+      sed -i '/^trap /d' /usr/local/bin/m3-run && m3-ctl restart && for i in $(seq 1 10); do p=$(pgrep -o -x m3-svc) && [ $(( (0x$(awk '/^SigIgn/ {print $2}' /proc/$p/status) >> 14) & 1 )) -eq 0 ] && break; sleep 1; done; p=$(pgrep -o -x m3-svc) && [ $(( (0x$(awk '/^SigIgn/ {print $2}' /proc/$p/status) >> 14) & 1 )) -eq 0 ]

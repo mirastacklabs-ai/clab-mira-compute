@@ -1,0 +1,144 @@
+# SPDX-License-Identifier: Apache-2.0
+id: m8-troubleshooting
+module: M8
+title: "Incident: the server is slow"
+summary: A ticket with three symptoms and no cause. Triage the server, fix it without collateral damage, hold an SLO.
+topology: m8-troubleshooting.clab.yml
+telemetry: false
+ready:
+  timeout: 90s
+  probes:
+    - node: node
+      cmd: 'test -f /run/mira/ready && [ "$(ps -eo stat= | grep -c ''^Z'')" -ge 3 ] && test -s /run/m5/stats && test -s /run/m8/slo && pgrep -x m5-batch >/dev/null && p=$(pgrep -o -x m5-api) && awk ''$2 > 0 {ok=1} END {exit !ok}'' /proc/$p/schedstat'
+tasks:
+  - id: t1
+    title: Stop the process table growing
+  - id: t2
+    title: Make the service stop gracefully
+  - id: t3
+    title: Make the api fast again
+  - id: t4
+    title: Hold the SLO and report
+checks:
+  - id: t1-zombies
+    task: t1
+    desc: no dead entry stays in the process table
+    node: node
+    cmd: |-
+      max=0; for i in 1 2 3; do [ "$i" -eq 1 ] || sleep 1; n=$(ps -eo stat=,etimes= | awk '$1 ~ /^Z/ && $2 >= 2 {c++} END {print c+0}'); [ "$n" -le "$max" ] || max=$n; done; printf 'zombies_max=%s' "$max"
+    expect:
+      number: {regex: '^zombies_max=([0-9]+)', op: "==", value: 0}
+    hints:
+      - |-
+        The process table keeps growing. What state are the new entries in, and whose job is it to remove them?
+      - |-
+        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'` names the parent. Its source is in /root/m8-troubleshooting-src: decide where it should collect its children, rebuild and restart, as in M2.
+  - id: t1-running
+    task: t1
+    desc: the job service is still running jobs
+    node: node
+    cmd: |-
+      j() { sed -n 's/^jobs=//p' /run/m2/jobs 2>/dev/null; }; up() { pgrep -x -r D,R,S m2-spawner >/dev/null; }; d=NA; if up; then a=$(j); sleep 2; b=$(j); if up && [ -n "$a" ] && [ -n "$b" ]; then d=$((b - a)); fi; fi; printf 'jobs_delta=%s' "$d"
+    expect:
+      number: {regex: '^jobs_delta=([0-9]+)', op: ">=", value: 2}
+    hints:
+      - |-
+        The fix must not take the job service away.
+      - |-
+        A stopped service runs no jobs, and a failed build leaves the old program in place. Compare `jobs=` in /run/m2/jobs twice, a few seconds apart.
+  - id: t2-sigign
+    task: t2
+    desc: the running service accepts a request to stop
+    node: node
+    cmd: |-
+      p=$(pgrep -o -x m3-svc); m=$(awk '/^SigIgn:/ {print $2}' "/proc/${p:-none}/status" 2>/dev/null); if [ -n "$m" ]; then v=$(( (0x$m >> 14) & 1 )); else v=NA; fi; printf 'term_ignored=%s' "$v"
+    expect:
+      number: {regex: '^term_ignored=([0-9]+)', op: "==", value: 0}
+    hints:
+      - |-
+        A deploy hangs while it stops the old service. Time `m3-ctl stop` (start it again after), and ask what the service does with the signal it is sent.
+      - |-
+        Read the Sig lines in /proc/<pid>/status. A running process keeps its dispositions: find out what launches the service, and what that does before `exec`.
+  - id: t2-stop
+    task: t2
+    desc: a newly launched service stops cleanly
+    node: node
+    cmd: sh /opt/lab/check-stop.sh
+    timeout: 20s
+    expect:
+      number: {regex: '^stop_ms=([0-9]+)', op: "<", value: 5000}
+    hints:
+      - |-
+        The check launches its own copy the same way m3-ctl does, and asks it to stop.
+      - |-
+        The launcher decides what a new service ignores. Once it is right, `time m3-ctl stop` on a new instance takes about a second.
+  - id: t3-p99
+    task: t3
+    desc: the api's p99 stretch is at most 1.5 (best read in 30 s)
+    node: node
+    cmd: sh /opt/lab/check-p99-hold.sh
+    timeout: 45s
+    expect:
+      number: {regex: '^p99_stretch=([0-9.]+)', op: "<=", value: 1.5}
+    hints:
+      - |-
+        /run/m5/stats shows how long the api waits. What else is busy on the CPU it runs on? Try `top` (press 1) and `taskset -pc <pid>`.
+      - |-
+        Compare the two processes' cgroups (/proc/<pid>/cgroup) and their cpu.weight. The api needs little CPU, but the moment it wants it. Change the other job's share or place, wait 10 s for the p99 window, and go further if that is not enough.
+  - id: t3-batch
+    task: t3
+    desc: the other job still runs and gets CPU
+    node: node
+    cmd: sh /opt/lab/check-batch.sh
+    expect:
+      number: {regex: '^batch_cpu_ms=([0-9]+)', op: ">=", value: 500}
+    hints:
+      - |-
+        The job that crowds the api is someone's work: slow it down, don't stop it.
+      - |-
+        Is it still running, and neither stopped nor frozen? Look at its state in `ps` and at its cgroup's cgroup.freeze and cpu.max.
+  - id: t4-slo
+    task: t4
+    desc: 90% of the last 300 one-second samples are good
+    node: node
+    cmd: sh /opt/lab/check-slo.sh
+    expect:
+      number: {regex: '^slo_good_pct=([0-9.]+)', op: ">=", value: 90}
+    hints:
+      - |-
+        The SLO needs 5 minutes of samples: `cat /run/m8/slo`.
+      - |-
+        A sample is good only when all three symptoms are gone and the services run; /run/m8/slo.why says what each bad one failed: stale, wait, zombie, term, down:, stopped: or dup:. Once that stops growing, wait: `window_s` must reach 300 and the old bad samples must age out.
+  - id: t4-report
+    task: t4
+    desc: the incident report names all three causes, on a healthy server
+    node: node
+    cmd: sh /opt/lab/check-report.sh
+    expect:
+      number: {regex: '^report_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - |-
+        Report what you found, not the symptoms. The server must be healthy when the report is checked.
+      - |-
+        Write cause_1= to cause_3=, fix_1= to fix_3= and detected_by= to /root/results/m8-incident.txt. Each cause names the mechanism: the process state, the signal, the resource control.
+solution:
+  - task: t1
+    node: node
+    timeout: 60s
+    cmd: |-
+      sed -i 's|/\* TODO: setup \*/|signal(SIGCHLD, SIG_IGN);|' /root/m8-troubleshooting-src/m2-spawner.c && make -C /root/m8-troubleshooting-src install && m2-ctl restart && for i in $(seq 1 20); do [ "$(ps -eo stat= | grep -c '^Z')" -eq 0 ] && break; sleep 1; done; [ "$(ps -eo stat= | grep -c '^Z')" -eq 0 ]
+  - task: t2
+    node: node
+    timeout: 30s
+    cmd: |-
+      sed -i '/^trap /d' /usr/local/bin/m3-run && m3-ctl restart && for i in $(seq 1 10); do p=$(pgrep -o -x m3-svc) && [ $(( (0x$(awk '/^SigIgn/ {print $2}' /proc/$p/status) >> 14) & 1 )) -eq 0 ] && break; sleep 1; done; p=$(pgrep -o -x m3-svc) && [ $(( (0x$(awk '/^SigIgn/ {print $2}' /proc/$p/status) >> 14) & 1 )) -eq 0 ]
+  - task: t3
+    node: node
+    timeout: 90s
+    cmd: |-
+      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && ok() { sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}'; } && for i in $(seq 1 60); do ok && break; sleep 1; done; ok
+  - task: t4
+    node: node
+    timeout: 600s
+    cmd: |-
+      echo "m8-env nproc=$(nproc) cpu=$(cat /run/m5/cpu)"; printf '%s\n' 'cause_1=zombies from m2-spawner never calling wait' 'cause_2=m3-run ignores SIGTERM, inherited across exec' 'cause_3=batch cgroup cpu.weight 10000 starves the api' 'fix_1=ignore SIGCHLD, rebuild and restart m2-spawner' 'fix_2=remove the trap from m3-run and restart m3-svc' 'fix_3=set batch cpu.weight to 1' 'detected_by=ps, /proc SigIgn, top, taskset, cpu.weight' > /root/results/m8-incident.txt; ok() { sh /opt/lab/check-slo.sh | awk -F= '$2 != "NA" && $2 >= 90 {ok=1} END {exit !ok}'; }; for i in $(seq 1 114); do ok && break; sleep 5; done; awk '$2 != "NA" {print $2}' /run/m8/slo.wx | sort -n | awk '{a[NR]=$1} END {if (NR) printf "wx: min=%s p50=%s max=%s n=%d\n", a[1], a[int((NR+1)/2)], a[NR], NR; else print "wx: min=NA p50=NA max=NA n=0"}'; ok || { echo "slo: $(cat /run/m8/slo)"; echo "ring (count sample): $(uniq -c /run/m8/slo.ring | tr -s ' \n' ' ')"; echo "schedstat: $(cat /proc/$(pgrep -o -x m5-api)/schedstat)"; echo "stats: $(cat /run/m5/stats)"; echo "why, last 300 s (count failed):"; awk -v t=$(($(date +%s) - 300)) '$1 >= t' /run/m8/slo.why | cut -d' ' -f2- | sort | uniq -c | sort -rn; exit 1; }

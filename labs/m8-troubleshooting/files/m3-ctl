@@ -1,0 +1,63 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+pidfile=${M3_STATE:-/run/m3}/pid
+
+alive() {
+	[ -n "$1" ] && [ "$(cat "/proc/$1/comm" 2>/dev/null)" = m3-svc ] &&
+		! grep -q '^State:[[:space:]]*Z' "/proc/$1/status" 2>/dev/null
+}
+
+start() {
+	pid=$(cat "$pidfile" 2>/dev/null)
+	if alive "$pid"; then
+		echo "m3-ctl: already running (pid $pid)"
+		return 0
+	fi
+	mkdir -p "${M3_STATE:-/run/m3}"
+	rm -f "$pidfile"
+	setsid -f sh /usr/local/bin/m3-run </dev/null >>/var/log/m3-svc.log 2>&1
+	i=0
+	while [ ! -s "$pidfile" ] && [ "$i" -lt 30 ]; do
+		sleep 0.1
+		i=$((i + 1))
+	done
+	if [ ! -s "$pidfile" ]; then
+		echo "m3-ctl: m3-svc did not start, see /var/log/m3-svc.log" >&2
+		return 1
+	fi
+}
+
+stop() {
+	pid=$(cat "$pidfile" 2>/dev/null)
+	if ! alive "$pid"; then
+		echo "m3-ctl: not running"
+		return 0
+	fi
+	kill -TERM "$pid"
+	i=0
+	while [ "$i" -lt 50 ]; do
+		alive "$pid" || return 0
+		sleep 0.1
+		i=$((i + 1))
+	done
+	echo "m3-ctl: forced kill after 5 s"
+	kill -KILL "$pid"
+	i=0
+	while alive "$pid" && [ "$i" -lt 20 ]; do
+		sleep 0.1
+		i=$((i + 1))
+	done
+}
+
+case "${1:-}" in
+start) start ;;
+stop) stop ;;
+restart)
+	stop
+	start
+	;;
+*)
+	echo "usage: m3-ctl start|stop|restart" >&2
+	exit 2
+	;;
+esac

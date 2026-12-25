@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: Apache-2.0
+id: m5-noisy-neighbour
+module: M5
+title: Scheduler and cgroups (noisy neighbour)
+summary: A batch job starves a latency-sensitive service on its CPU. Find it, then protect the service without killing the job.
+topology: m5-noisy-neighbour.clab.yml
+telemetry: false
+ready:
+  timeout: 60s
+  probes:
+    - node: node
+      cmd: 'test -f /run/mira/ready && test -s /run/m5/stats && pgrep -x m5-batch >/dev/null'
+tasks:
+  - id: t1
+    title: Find the neighbour
+  - id: t2
+    title: Protect the api, keep the batch job
+checks:
+  - id: t1-diag
+    task: t1
+    desc: the diagnosis names the job that shares the api's CPU and its cgroup
+    node: node
+    cmd: |-
+      f=/root/results/m5-diagnosis.txt
+      get() { awk -F= -v k="$1" '{key = tolower($1); gsub(/[ \t\r]/, "", key); gsub(/[ \t\r]/, "", $2)} key == k {v = $2} END {print v}' "$f" 2>/dev/null; }
+      ok=0; p=$(pgrep -o -x m5-batch); a=$(pgrep -o -x m5-api)
+      if [ -r "$f" ] && [ -n "$p" ] && [ -n "$a" ]; then
+        g=$(cut -d: -f3 "/proc/$p/cgroup"); w=$(get hog_weight)
+        [ "$(get hog_comm)" = m5-batch ] && { h=$(get hog_cgroup); [ "$h" = /batch ] || [ "$h" = "$g" ]; } \
+          && { [ "$w" = 10000 ] || [ "$w" = "$(cat "/sys/fs/cgroup$g/cpu.weight")" ]; } \
+          && { c=$(get shared_cpu); [ "$c" = "$(cat /run/m5/cpu)" ] || [ "$c" = "$(taskset -pc "$a" | awk -F': ' '{print $2}')" ]; } && ok=1
+      fi
+      printf 'diag_ok=%s' "$ok"
+    expect:
+      number: {regex: '^diag_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "Which processes are busy on the api's CPU? Look with `top` (press 1) or `pidstat -u 1`, and compare `taskset -pc <pid>`."
+      - "A process names its cgroup in /proc/<pid>/cgroup; the matching directory under /sys/fs/cgroup holds its cpu.weight."
+  - id: t2-p99
+    task: t2
+    desc: the api's p99 stretch is at most 1.5
+    node: node
+    cmd: sh /opt/lab/check-p99.sh
+    expect:
+      number: {regex: '^p99_stretch=([0-9.]+)', op: "<=", value: 1.5}
+    hints:
+      - "cpu.weight sets each cgroup's share only when both want the CPU. Compare the weights of the two cgroups."
+      - "The api needs only 20% of the CPU, but the moment it wants it. Which knob sets the batch cgroup's share against the api's? Change it and wait 10 s."
+  - id: t2-batch
+    task: t2
+    desc: the batch job still runs and gets CPU
+    node: node
+    cmd: sh /opt/lab/check-batch.sh
+    expect:
+      number: {regex: '^batch_cpu_ms=([0-9]+)', op: ">=", value: 500}
+    hints:
+      - "The batch job is someone's work: slow it down, don't stop it."
+      - "Is it still running, and neither stopped nor frozen? Look at its state in `ps` and at its cgroup's cgroup.freeze and cpu.max."
+solution:
+  - task: t1
+    node: node
+    cmd: |-
+      p=$(pgrep -o -x m5-batch); printf 'hog_comm=m5-batch\nhog_cgroup=%s\nhog_weight=%s\nshared_cpu=%s\n' "$(cut -d: -f3 /proc/$p/cgroup)" "$(cat /sys/fs/cgroup/batch/cpu.weight)" "$(taskset -pc $p | awk -F': ' '{print $2}')" > /root/results/m5-diagnosis.txt
+  - task: t2
+    node: node
+    timeout: 90s
+    cmd: |-
+      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && for i in $(seq 1 30); do sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}' && break; sleep 1; done; sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}'
