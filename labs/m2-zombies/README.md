@@ -35,9 +35,9 @@ also for the ones that are already zombies. In this container PID 1 is `tini`, w
 
 ## The service
 
-`m2-spawner` starts a short job in a child process every 500 ms. It writes `pid=<its PID>` to `/run/m2/pids.log`
-when it starts, and `jobs=<jobs started>` to `/run/m2/jobs` once a second. Control it with `m2-ctl start`,
-`m2-ctl stop` and `m2-ctl restart`. The source is in `/root/m2-zombies-src/`.
+`m2-spawner` starts a short job in a child process every 500 ms. It writes `jobs=<jobs started>` to `/run/m2/jobs`
+once a second. Control it with `m2-ctl start`, `m2-ctl stop` and `m2-ctl restart`. The source is in
+`/root/m2-zombies-src/`.
 
 ## Task 1: Find the zombies and their parent
 
@@ -49,6 +49,7 @@ Save `/root/results/m2-parent.txt`:
 ```text
 parent_pid=<PID of the parent>
 parent_comm=<command name of the parent>
+zombie_pid=<PID of one of its zombies>
 zombies=<how many zombies you saw>
 ```
 

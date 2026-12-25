@@ -26,7 +26,7 @@ checks:
     hints:
       - "Zombies show state Z. Their PPID column tells you who should have waited for them."
       - |-
-        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'`, then `ps -o pid,comm -p <ppid>`. Write parent_pid=, parent_comm= and zombies= on three lines to /root/results/m2-parent.txt.
+        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'`, then `ps -o pid,comm -p <ppid>`. Write parent_pid=, parent_comm=, zombie_pid= (the PID of one of its zombies) and zombies= on four lines to /root/results/m2-parent.txt.
   - id: t2-zombies
     task: t2
     desc: no zombie stays in the process table
@@ -54,7 +54,7 @@ solution:
   - task: t1
     node: node
     cmd: |-
-      p=$(ps -eo ppid=,stat= | awk '$2 ~ /^Z/ {print $1; exit}'); n=$(ps -eo stat= | grep -c '^Z'); printf 'parent_pid=%s\nparent_comm=%s\nzombies=%s\n' "$p" "$(cat /proc/$p/comm)" "$n" > /root/results/m2-parent.txt
+      set -- $(ps -eo pid=,ppid=,stat= | awk '$3 ~ /^Z/ {print $1, $2; exit}'); n=$(ps -eo stat= | grep -c '^Z'); printf 'parent_pid=%s\nparent_comm=%s\nzombie_pid=%s\nzombies=%s\n' "$2" "$(cat /proc/$2/comm)" "$1" "$n" > /root/results/m2-parent.txt
   - task: t2
     node: node
     timeout: 60s

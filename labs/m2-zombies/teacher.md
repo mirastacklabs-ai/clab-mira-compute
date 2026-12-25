@@ -16,13 +16,14 @@
 
 ### t1-parent
 
-Needs `parent_comm=m2-spawner` and a `parent_pid` that `/run/m2/pids.log` lists, so the answer stays right after a
-restart of the service. Measured: on arm64, `parent_ok=0` before (10 runs, and 0 with a made-up `parent_pid=1`), `parent_ok=1` after
-(5 runs).
+Needs `parent_comm=m2-spawner`, a `parent_pid` that `/run/m2/pids.log` lists, and `zombie_pid`. While that parent
+runs, `zombie_pid` must be a zombie whose PPid is the parent. Once it is gone, `zombie_pid` only has to be higher
+than `parent_pid`, so a file saved before the fix still passes. Measured: on arm64, `parent_ok=0` with no file, `parent_ok=0` with a made-up `zombie_pid`
+while the parent runs (5 runs), `parent_ok=1` with the real answer after the fix (5 runs).
 
 ### t2-zombies
 
-The highest number of zombies that are at least 2 s old (`etimes`), over 3 samples 1 s apart. The age limit lets a
+The highest number of zombies that are at least 2 s old, over 3 samples 1 s apart. `etimes` counts whole seconds since the child started. The age limit lets a
 `waitpid` loop pass, although it leaves each job a zombie for up to 500 ms. A freshly restarted unfixed service
 still fails: its first zombie is 2 s old by the third sample. Measured: on arm64, unfixed `zombies_max=40` at the cap (5 runs) and `zombies_max=1` right after a restart
 (5 runs); fixed with `SIG_IGN`, `zombies_max=0` (5 runs).

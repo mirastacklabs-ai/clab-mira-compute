@@ -17,6 +17,7 @@ start() {
 
 stop() {
 	pkill -TERM -x m2-spawner || return 0
+	pkill -CONT -x m2-spawner || true
 	i=0
 	while running && [ "$i" -lt 30 ]; do
 		sleep 0.1

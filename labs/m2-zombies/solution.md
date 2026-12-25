@@ -6,9 +6,9 @@ Run these on the node (`mira lab shell node`).
 
 ```sh
 ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'
-p=$(ps -eo ppid=,stat= | awk '$2 ~ /^Z/ {print $1; exit}')
+set -- $(ps -eo pid=,ppid=,stat= | awk '$3 ~ /^Z/ {print $1, $2; exit}')
 n=$(ps -eo stat= | grep -c '^Z')
-printf 'parent_pid=%s\nparent_comm=%s\nzombies=%s\n' "$p" "$(cat /proc/$p/comm)" "$n" > /root/results/m2-parent.txt
+printf 'parent_pid=%s\nparent_comm=%s\nzombie_pid=%s\nzombies=%s\n' "$2" "$(cat /proc/$2/comm)" "$1" "$n" > /root/results/m2-parent.txt
 ```
 
 The parent is `m2-spawner`. Its zombies have the same command name, because a forked child that never calls `exec`

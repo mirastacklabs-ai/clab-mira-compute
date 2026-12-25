@@ -1,6 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
-# t1-parent: parent_ok=1 when the saved parent is an m2-spawner that ran here.
+# t1-parent: parent_ok=1 when the saved parent is an m2-spawner that ran here and
+# the saved zombie is its child. Once the parent is gone, only the PID order is left.
 f=/root/results/m2-parent.txt
 log=/run/m2/pids.log
 
@@ -17,7 +18,16 @@ if [ -r "$f" ] && [ -r "$log" ]; then
 	'' | *[!0-9]*) echo "parent_pid must be a number" >&2 ;;
 	*)
 		if [ "$(get parent_comm)" = m2-spawner ] && grep -qx "pid=$pid" "$log"; then
-			ok=1
+			z=$(get zombie_pid)
+			case "$z" in '' | *[!0-9]*) z=0 ;; esac
+			if [ "$(cat "/proc/$pid/comm" 2>/dev/null)" = m2-spawner ]; then
+				if grep -q '^State:[[:space:]]*Z' "/proc/$z/status" 2>/dev/null &&
+					[ "$(awk '/^PPid:/ {print $2}' "/proc/$z/status")" = "$pid" ]; then
+					ok=1
+				fi
+			elif [ "$z" -gt "$pid" ]; then
+				ok=1
+			fi
 		fi
 		;;
 	esac
