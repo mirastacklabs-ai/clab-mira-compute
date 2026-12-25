@@ -1,0 +1,72 @@
+# SPDX-License-Identifier: Apache-2.0
+id: m7-perf-flamegraphs
+module: M7
+title: Perf and flame graphs
+summary: Sample a slow program with perf, find the hot function in a flame graph, fix it and measure the speedup.
+topology: m7-perf-flamegraphs.clab.yml
+telemetry: false
+ready:
+  timeout: 120s
+  probes:
+    - node: node
+      cmd: 'test -f /run/mira/ready && pgrep -x m7-index && perf stat -e cpu-clock -x, true 2>/dev/null'
+tasks:
+  - id: t1
+    title: Profile the indexer
+  - id: t2
+    title: Fix it and prove it
+checks:
+  - id: t1-hot
+    task: t1
+    desc: the saved hot function is the one perf shows
+    node: node
+    cmd: sh /opt/lab/check-hot.sh
+    expect:
+      regex: '^hot_function=normalize_key$'
+    hints:
+      - "Sample it: `perf record -e cpu-clock -g -p <pid> -- sleep 10`, then `perf report --stdio --no-children`."
+      - "The top self-time entry is the function to name: write `hot_function=<it>`."
+  - id: t1-flame
+    task: t1
+    desc: a flame graph of the profile is saved
+    node: node
+    cmd: sh /opt/lab/check-flame.sh
+    expect:
+      number: {regex: '^flame_ok=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "perf script turns samples into stacks; the FlameGraph scripts are on PATH."
+      - "Start with `perf script -i /root/results/m7.perf.data` and pipe it through `stackcollapse-perf.pl`; one more FlameGraph script draws the SVG."
+  - id: t2-output
+    task: t2
+    desc: the installed indexer produces the same output as the original
+    node: node
+    timeout: 20s
+    cmd: |-
+      a=$(/usr/local/lib/mira/m7-index.orig --bench 1 | grep '^checksum='); b=$(m7-index --bench 1 | grep '^checksum='); if [ -n "$a" ] && [ "$a" = "$b" ]; then printf 'output_match=1'; else printf 'output_match=0'; fi
+    expect:
+      number: {regex: '^output_match=([0-9]+)', op: "==", value: 1}
+    hints:
+      - "A fix must keep the output identical."
+      - "Compare `checksum=` of both `--bench 1` runs."
+  - id: t2-speedup
+    task: t2
+    desc: the installed indexer is at least 10 times faster than the original
+    node: node
+    timeout: 25s
+    cmd: sh /opt/lab/check-speedup.sh
+    expect:
+      number: {regex: '^speedup=([0-9.]+)', op: ">=", value: 10}
+    hints:
+      - "What does the loop condition cost on every iteration?"
+      - "`strlen` walks the whole key each time it is called. Does the length change while the loop runs? Change the loop, then rebuild with make install."
+solution:
+  - task: t1
+    node: node
+    timeout: 60s
+    cmd: |-
+      perf record -e cpu-clock -F 499 -g -p $(pgrep -x m7-index) -o /root/results/m7.perf.data -- sleep 8 >/dev/null 2>&1; perf script -i /root/results/m7.perf.data 2>/dev/null | stackcollapse-perf.pl | flamegraph.pl > /root/results/m7-flame.svg && printf 'hot_function=normalize_key\nself_pct=%s\n' "$(perf report -i /root/results/m7.perf.data --stdio --no-children 2>/dev/null | awk '/normalize_key/ {print $1; exit}')" > /root/results/m7-hot.txt
+  - task: t2
+    node: node
+    timeout: 60s
+    cmd: |-
+      sed -i 's/for (size_t i = 0; i < strlen(k); i++)/for (size_t i = 0, n = strlen(k); i < n; i++)/' /root/m7-perf-flamegraphs-src/m7-index.c && make -C /root/m7-perf-flamegraphs-src install && m7-ctl restart
