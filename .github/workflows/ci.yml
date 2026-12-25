@@ -106,3 +106,58 @@ jobs:
         with:
           name: verify-log-${{ matrix.arch }}
           path: verify.log
+
+  telemetry:
+    name: telemetry (${{ matrix.arch }}, ${{ matrix.lab }})
+    needs: image
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        lab: [m1, m2, m3, m4, m5, m6, m7, m8]
+        include:
+          - {arch: amd64, os: ubuntu-24.04}
+          - {arch: arm64, os: ubuntu-24.04-arm}
+    env:
+      LAB: ${{ matrix.lab }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: node-${{ matrix.arch }}
+      - name: Load the image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          zstd -dc "node-$ARCH.tar.zst" | docker load
+      - run: make dev-mira
+      - name: Start the lab with telemetry
+        shell: bash # pipefail
+        run: |
+          export MIRA_LAB_HOME="$RUNNER_TEMP/mira-home"
+          .dev/mira course add ./
+          .dev/mira lab start "compute/$LAB" 2>&1 | tee telemetry.log
+      - name: Dashboard queries
+        shell: bash
+        run: |
+          MIRA_LAB_HOME="$RUNNER_TEMP/mira-home" make dash-check CTX=default DOCKER=docker 2>&1 | tee -a telemetry.log
+      - name: Panel API
+        shell: bash
+        run: |
+          MIRA_LAB_HOME="$RUNNER_TEMP/mira-home" make panel-check CTX=default DOCKER=docker 2>&1 | tee -a telemetry.log
+      - name: Stop the lab
+        if: always()
+        run: MIRA_LAB_HOME="$RUNNER_TEMP/mira-home" .dev/mira lab stop --force
+      - name: List containers
+        if: failure()
+        run: docker ps -a
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: telemetry-log-${{ matrix.arch }}-${{ matrix.lab }}
+          path: telemetry.log

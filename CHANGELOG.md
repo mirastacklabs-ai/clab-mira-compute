@@ -1,0 +1,27 @@
+# Changelog
+
+## 0.2.0
+
+Needs mira-lab-core 0.3.0 or newer. On 0.2.0, stay on course 0.1.0.
+
+### Added
+
+- AI tutor support: a course brief for the tutor, a read-only command allowlist, and notes for every lab.
+- Telemetry: every lab starts with a host exporter, VictoriaMetrics and Grafana, with an overview board and one board
+  per lab. The lab panel frames the overview board.
+- A documentation site, also published to the GitHub wiki.
+- `make video-urls`, `make dash-check`, `make panel-check` and `make tutor-smoke`.
+
+### Changed
+
+- The node image is tagged `0.2.0`. Its contents are those of `0.1.0`.
+
+### Fixed
+
+- READMEs and solutions no longer use `mira lab shell`, which does not exist. They give the `docker exec` line.
+- M2 and M4: the commands that count stuck processes no longer exit 1 when the count is 0.
+- M1: the README now says how the processes get their names, and how to see it.
+
+## 0.1.0
+
+First release: labs M1 to M8, the node image and the instructor kit.
