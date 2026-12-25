@@ -32,7 +32,7 @@ checks:
       - |-
         The process table keeps growing. What state are the new entries in, and whose job is it to remove them?
       - |-
-        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'` names the parent. Its source is in /root/m8-troubleshooting-src: decide where it should collect its children, rebuild and restart, as in M2.
+        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'` lists the dead entries with their parent's PID. Find what that parent is: its source is in /root/m8-troubleshooting-src, and M2 covered what a parent owes its children.
   - id: t1-running
     task: t1
     desc: the job service is still running jobs
@@ -84,7 +84,7 @@ checks:
       - |-
         /run/m5/stats shows how long the api waits. What else is busy on the CPU it runs on? Try `top` (press 1) and `taskset -pc <pid>`.
       - |-
-        Compare the two processes' cgroups (/proc/<pid>/cgroup) and their cpu.weight. The api needs little CPU, but the moment it wants it. Change the other job's share or place, wait 10 s for the p99 window, and go further if that is not enough.
+        Compare the two processes' cgroups (/proc/<pid>/cgroup) and the cpu.weight file of each under /sys/fs/cgroup. The api needs little CPU, but the moment it wants it. After any change, wait 10 s for the p99 window and measure again.
   - id: t3-batch
     task: t3
     desc: the other job still runs and gets CPU

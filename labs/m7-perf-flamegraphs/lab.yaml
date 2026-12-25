@@ -58,7 +58,7 @@ checks:
       number: {regex: '^speedup=([0-9.]+)', op: ">=", value: 10}
     hints:
       - "What does the loop condition cost on every iteration?"
-      - "`strlen` walks the whole key each time it is called. Does the length change while the loop runs? Change the loop, then rebuild with make install."
+      - "In /root/m7-perf-flamegraphs-src/m7-index.c, read the loop header of the function your profile puts on top: what runs again before every character, and can its result change inside the loop?"
 solution:
   - task: t1
     node: node
