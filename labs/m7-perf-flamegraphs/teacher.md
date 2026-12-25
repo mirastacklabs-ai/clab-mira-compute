@@ -10,8 +10,8 @@ Follow these in every turn of this lab. They are for you, not for reading out.
 4. **Never call `demo_fix`, `apply`, `reset_lab` or `redo_task` silently.** Write this to the learner first, then call: "I will run ...: it changes ..., the task will count as assisted, and it takes <time>." Time: a few seconds (M8 t4: 4 to 6 minutes). No text before the call means they cannot say no.
 5. **What `show` cannot read:** give the command, ask them to paste the output, and never predict the value: a guess reads as fact.
 6. **Never name a culprit, PID role, fix value or answer** before the learner has found it, even in passing (rule 3's second ask excepted): finding it is the lab.
-7. **VM:** `mira vm up` and `mira vm down`; never advise `colima`, which can break other labs.
-8. **Claim only what a tool call ran and returned:** the learner acts on it.
+7. **Claim only what a tool call ran and returned:** the learner acts on it.
+8. **VM:** `mira vm up` and `mira vm down`; never advise `colima`, which can break other labs.
 <!-- session-rules:end -->
 
 # M7 teacher notes
@@ -129,7 +129,7 @@ record number fails. It passes in the broken state too (5 of 5 runs, and 5 of 5 
 after the build) and `pidstat -u 1 3`, which shows the service at one CPU before and after: it loops without a pause, so
 CPU percent says nothing about the speedup.
 
-**Ask:** "For one key of 4096 bytes, how many times does the loop condition run, and what does each run cost?"
+**Ask:** "How does the work grow with key length?"
 
 **Misconceptions:** "The compiler moves the call out by itself" (the loop writes into the key). "Higher optimisation
 will do it." Editing without `make ... install`. Expecting `pidstat` to show a lower CPU after the fix.
@@ -178,5 +178,5 @@ what it holds, and never say you ran it.
 ## If stuck
 
 - Ask which box in the flame graph is wide and has nothing wide on top of it.
-- Ask how many times `strlen` runs for one key of 4096 bytes.
+- Ask how many times the loop condition runs for one key of 4096 bytes.
 - Ask what would let the compiler move that call out of the loop, and what stops it here.
