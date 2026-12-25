@@ -12,10 +12,10 @@ You learn to:
 
 ## Install
 
-1. Install `mira` v0.2.0 or later from the
+1. Install `mira` v0.3.0 or later from the
    [mira-lab-core releases](https://github.com/mirastacklabs-ai/mira-lab-core/releases).
-2. On macOS, start the lab VM (a Colima profile named `mira`) as described in the mira-lab-core README, and select
-   it with `export MIRA_DOCKER_CONTEXT=colima-mira`. On Linux, a Docker engine is enough.
+2. On macOS, run `mira vm up`. It creates the lab VM (a Colima profile named `mira-lab`), which `mira` then uses by
+   default. A plain `docker` command needs `--context colima-mira-lab`. On Linux, a Docker engine is enough.
 3. Add the course and start the first lab:
 
 ```sh
@@ -23,6 +23,33 @@ mira course add compute
 mira lab start compute/m1
 mira lab check
 ```
+
+On `mira` v0.2.0 this release does not install; see [Compatibility](docs/compatibility.md) to stay on course 0.1.0.
+
+## Learn with your own AI tutor
+
+Bring the AI assistant you already use, and `mira` makes it a lab instructor: it knows your course position, asks
+before it tells, ties what you see to the concept behind it, follows the hint ladder, and can show you the fix when
+you ask. The project ships no AI. Your assistant's provider sees what you say to it.
+
+```json
+{"mcpServers": {"mira": {"command": "mira", "args": ["mcp", "--course", "compute"],
+  "env": {"MIRA_DOCKER_CONTEXT": "colima-mira-lab"}}}}
+```
+
+Add that to your harness's MCP configuration and ask it to start the course. On Linux, leave out `env`.
+
+Tested harnesses will be listed here before the release.
+
+<!-- transcript -->
+
+<!-- playlist -->
+
+## Panel and dashboards
+
+While a lab runs, `mira lab panel` serves its tasks, checks and hints at `http://127.0.0.1:13100`. In labs with
+telemetry on, `mira lab start` also adds a host exporter, VictoriaMetrics and Grafana, and the panel shows the
+course's overview dashboard. Each lab also has its own dashboard in Grafana. They show symptoms, not the fix.
 
 ## Labs
 
