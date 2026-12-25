@@ -21,6 +21,11 @@ id=$(printf '%s' "$status" | jq_ -r '.lab // empty')
 url=$(printf '%s' "$status" | jq_ -r '.grafana_url // empty')
 case $id in "$alias"-*) ;; *) fail "the running lab is $id" ;; esac
 query='kiosk&theme=light&refresh=5s&from=now-10m&to=now'
+# The container panels show only the lab node: its id is the board's container variable.
+context=$(printf '%s' "$status" | jq_ -r '.context // empty')
+cid=$(docker --context "${context:-${MIRA_DOCKER_CONTEXT:-default}}" ps -q \
+  --filter "name=^clab-mira-compute-$id-node\$") || cid=
+[ -z "$cid" ] || query="$query&var-container=$cid"
 printf 'panel=http://127.0.0.1:%s/\n' "$PANEL_PORT"
 [ -n "$url" ] || { echo "no boards: lab $id runs without telemetry"; exit 0; }
 printf 'overview=%s/d/compute-overview?%s\n' "$url" "$query"

@@ -42,7 +42,9 @@
           "value": [
             "$__all"
           ]
-        }
+        },
+        "description": "Your lab node's CONTAINER ID from `docker ps --filter name=clab-mira-compute`. All shows every container on the VM.",
+        "sort": 1
       }
     ]
   },
@@ -50,7 +52,7 @@
     {
       "type": "timeseries",
       "title": "Container CPU use (CPUs)",
-      "description": "Per container. CPU time used per second: 1 means one CPU fully busy. Lines are labelled with the 12-digit container id that `docker ps` shows; pick one in the `container` box. The telemetry containers are listed too.",
+      "description": "Per container. CPU time used per second: 1 means one CPU fully busy. Each line is one container, named by the first 12 digits of its id; the legend lists the highest first, telemetry containers included. To find your node, run `docker ps --filter name=clab-mira-compute` (on macOS, `docker --context colima-mira-lab ps ...`) and pick its CONTAINER ID in the `container` box at the top.",
       "datasource": {
         "type": "prometheus",
         "uid": "mira-vm"
@@ -73,9 +75,15 @@
       },
       "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
         },
         "tooltip": {
           "mode": "multi",
@@ -211,7 +219,7 @@
     {
       "type": "timeseries",
       "title": "Container memory",
-      "description": "Per container. Memory charged to the container's cgroup. Lines are labelled with the 12-digit container id that `docker ps` shows; pick one in the `container` box. The telemetry containers are listed too.",
+      "description": "Per container. Memory charged to the container's cgroup. Each line is one container, named by the first 12 digits of its id; the legend lists the highest first, telemetry containers included. To find your node, run `docker ps --filter name=clab-mira-compute` (on macOS, `docker --context colima-mira-lab ps ...`) and pick its CONTAINER ID in the `container` box at the top.",
       "datasource": {
         "type": "prometheus",
         "uid": "mira-vm"
@@ -233,9 +241,15 @@
       },
       "options": {
         "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
         },
         "tooltip": {
           "mode": "multi",
