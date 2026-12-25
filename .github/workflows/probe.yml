@@ -1,0 +1,67 @@
+# SPDX-License-Identifier: Apache-2.0
+# TEMPORARY probe for the m8 SLO flake on amd64. Never merged; branch is deleted after.
+name: probe-m8
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make image DOCKER=docker LAB_DOCKER=docker
+      - name: Save the image
+        run: |
+          set -euo pipefail
+          version=$(awk '$1 == "version:" {print $2}' course.yaml)
+          docker save "ghcr.io/mirastacklabs-ai/mira-compute-node:$version" | zstd -o node-amd64.tar.zst
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: node-amd64
+          path: node-amd64.tar.zst
+          retention-days: 1
+
+  probe:
+    name: probe (${{ matrix.mode }} ${{ matrix.n }})
+    needs: image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [m8, all]
+        n: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: node-amd64
+      - run: zstd -dc node-amd64.tar.zst | docker load
+      - run: make dev-mira
+      - name: Verify
+        shell: bash
+        env:
+          MODE: ${{ matrix.mode }}
+        run: |
+          set -o pipefail
+          export MIRA_LAB_HOME="$RUNNER_TEMP/mira-home"
+          nproc; lscpu | grep -E 'Model name|^CPU\(s\)|Thread|Hypervisor' || true
+          (while sleep 5; do printf '%s ' "$(date +%T)"; head -c 60 /proc/pressure/cpu; echo; top -bn1 -o %CPU | sed -n 8,11p; done) > host.log 2>&1 &
+          .dev/mira course add ./
+          if [ "$MODE" = m8 ]; then
+            .dev/mira lab verify m8-troubleshooting --course compute --verbose 2>&1 | tee verify.log
+          else
+            .dev/mira lab verify --all --course compute --verbose 2>&1 | tee verify.log
+          fi
+      - name: Host load during the run
+        if: always()
+        run: grep -c . host.log; awk '{print $2, $3}' host.log | sort | uniq -c | sort -rn | head -5; grep -A4 -E 'some avg10=([1-9][0-9])' host.log | head -60
