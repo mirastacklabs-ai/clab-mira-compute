@@ -5,8 +5,11 @@ each one is waiting for, from the outside.
 
 ```sh
 mira lab start compute/m6
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m6-syscall-tracing-node bash   # macOS
+docker exec -it clab-mira-compute-m6-syscall-tracing-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 
@@ -16,15 +19,15 @@ A program cannot open a file, sleep, or wait for a lock by itself. It asks the k
 ### Reading one line of strace
 
 ```text
-10:26:10.037945 openat(AT_FDCWD, "/etc/hosts.bak", O_RDONLY) = -1 ENOENT (No such file or directory) <0.000034>
+10:26:10.037945 connect(3, {sa_family=AF_INET, sin_port=htons(5432), sin_addr=inet_addr("127.0.0.1")}, 16) = -1 ECONNREFUSED (Connection refused) <0.000034>
 ```
 
 | Part | Meaning |
 |---|---|
 | `10:26:10.037945` | When the call started (`-tt`) |
-| `openat(...)` | The syscall and its arguments, decoded. `AT_FDCWD` means "relative to the current directory" |
+| `connect(...)` | The syscall and its arguments, decoded: here a file descriptor and the address to connect to |
 | `= -1` | The return value. `-1` means it failed; a file descriptor or a byte count means it worked |
-| `ENOENT (...)` | The error number (`errno`) of a failed call, and its text |
+| `ECONNREFUSED (...)` | The error number (`errno`) of a failed call, and its text |
 | `<0.000034>` | Seconds spent inside the call (`-T`) |
 
 A line ending in `<unfinished ...>` is a call that has not returned: the program is waiting in it. Its rest is printed
@@ -37,7 +40,7 @@ later as `<... name resumed>`. When you attach to a sleeping program, the first 
 |---|---|
 | `-p <pid>` | Attach to a running process. Stop with Ctrl-C; the process carries on |
 | `-f` | Follow all threads and child processes. Lines are marked `[pid <thread id>]` |
-| `-e trace=openat,futex` | Show only these syscalls |
+| `-e trace=connect,read` | Show only these syscalls |
 | `-tt`, `-T` | Time of day, and time spent in each call |
 | `-c` | No lines, only a summary per syscall when you stop: calls and errors |
 | `-c -w` | The same summary, counting wall-clock time (plain `-c` counts CPU time spent in the kernel) |
@@ -48,13 +51,13 @@ strace uses `ptrace`: the kernel stops the traced thread when it enters and agai
 strace has to run each time. A program that makes many syscalls can become many times slower. Use it to diagnose a
 stuck or broken program, not on a busy production path.
 
-### Threads and futexes
+### Threads and locks
 
 A process can have several threads. Each has its own ID under `/proc/<pid>/task/`, and each can wait for something
 different. `strace -p` without `-f` shows only one of them.
 
-A mutex in a C program is a number in memory. Taking a free one needs no syscall. If it is taken, the thread calls
-`futex(address, FUTEX_WAIT_PRIVATE, ...)` and sleeps until the holder wakes it. The address tells you which lock.
+A mutex in a C program is a number in memory. Taking a free one needs no syscall. If it is taken, the thread sleeps in a
+syscall until the holder wakes it; find which. The address in that call tells you which lock.
 
 ### The same answer from /proc
 
@@ -104,6 +107,6 @@ Check your work with `mira lab check`; `mira lab hint --check <check-id>` helps 
 
 | Real | Modelled or limited |
 |---|---|
-| The syscalls, `errno` values, threads, futexes, `ptrace` and `/proc` | The two programs are small, built to be stuck |
+| The syscalls, `errno` values, threads, locks, `ptrace` and `/proc` | The two programs are small, built to be stuck |
 | `strace` attaches to live processes, because the lab node is privileged | On other systems, attaching can need extra rights |
 | You run `strace` yourself | The tutor does not run it for you |

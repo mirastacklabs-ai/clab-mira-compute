@@ -1,0 +1,411 @@
+{
+  "uid": "compute-m4",
+  "title": "M4: high load, idle CPU",
+  "tags": [
+    "mira",
+    "compute"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-10m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "container",
+        "label": "container",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mira-vm"
+        },
+        "definition": "label_values(mira_cgroup_cpu_usage_seconds_total, container)",
+        "query": {
+          "query": "label_values(mira_cgroup_cpu_usage_seconds_total, container)",
+          "refId": "container"
+        },
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "Your lab node's CONTAINER ID from `docker ps --filter name=clab-mira-compute`. All shows every container on the VM.",
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Load average",
+      "description": "Whole VM, all containers. The 1, 5 and 15 minute load averages: runnable tasks plus tasks in uninterruptible sleep. It moves slowly and is not a CPU percentage.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "mira_host_load1",
+          "legendFormat": "1 min",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "mira_host_load5",
+          "legendFormat": "5 min",
+          "refId": "B"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "mira_host_load15",
+          "legendFormat": "15 min",
+          "refId": "C"
+        }
+      ],
+      "id": 1,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Idle CPU",
+      "description": "Whole VM, all containers. Share of all CPU time spent idle.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "decimals": 1,
+          "max": 100
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "100 * sum(rate(mira_host_cpu_seconds_total{mode=\"idle\"}[20s])) / scalar(count(count by (cpu) (mira_host_cpu_seconds_total)))",
+          "legendFormat": "idle",
+          "refId": "A"
+        }
+      ],
+      "id": 2,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Runnable tasks against CPU count",
+      "description": "Whole VM, all containers. Tasks running or waiting for a CPU, sampled every 2 s, next to the number of CPUs. Above the CPU line, tasks queue.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "mira_host_procs_running",
+          "legendFormat": "runnable",
+          "refId": "A"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "count(count by (cpu) (mira_host_cpu_seconds_total))",
+          "legendFormat": "CPUs",
+          "refId": "B"
+        }
+      ],
+      "id": 3,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Tasks blocked on I/O",
+      "description": "Whole VM, all containers. The kernel's procs_blocked: tasks waiting for block I/O. It does not count every task in uninterruptible sleep, so it can read 0 while the load average is high.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            },
+            "axisSoftMax": 10
+          },
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "mira_host_procs_blocked",
+          "legendFormat": "blocked",
+          "refId": "A"
+        }
+      ],
+      "id": 4,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Pressure: some tasks stalled",
+      "description": "Whole VM, all containers. PSI: share of time in which at least one task waited for the resource.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "100 * rate(mira_host_pressure_seconds_total{kind=\"some\"}[20s])",
+          "legendFormat": "{{resource}}",
+          "refId": "A"
+        }
+      ],
+      "id": 5,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Container CPU use (CPUs)",
+      "description": "Per container. CPU time used per second: 1 means one CPU fully busy. Each line is one container, named by the first 12 digits of its id; the legend lists the highest first, telemetry containers included. To find your node, run `docker ps --filter name=clab-mira-compute` (on macOS, `docker --context colima-mira-lab ps ...`) and pick its CONTAINER ID in the `container` box at the top.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "rate(mira_cgroup_cpu_usage_seconds_total{container=~\"$container\"}[20s])",
+          "legendFormat": "{{container}}",
+          "refId": "A"
+        }
+      ],
+      "id": 6,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      }
+    }
+  ]
+}

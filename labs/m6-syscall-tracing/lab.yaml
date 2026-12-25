@@ -4,7 +4,7 @@ module: M6
 title: Syscall tracing
 summary: Use strace and /proc to find what a silent, stuck program is waiting for.
 topology: m6-syscall-tracing.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:
@@ -35,7 +35,7 @@ checks:
       number: {regex: '^report_age_s=([0-9]+)', op: "<=", value: 10}
     hints:
       - "The program wants a config file that isn't there."
-      - "Create the file it keeps looking for, directory included. Task 1 in the README shows the one line it must hold."
+      - "Your strace line names the path it looks for: check what is there on disk. Task 1 in the README says what the program expects to find."
   - id: t2-diag
     task: t2
     desc: the saved diagnosis explains why the worker is stuck
@@ -45,7 +45,7 @@ checks:
       number: {regex: '^worker_ok=([0-9]+)', op: "==", value: 1}
     hints:
       - "Use `strace -f` to see every thread; what is each one waiting in?"
-      - "Every thread is in the same syscall. Compare the first argument, the address, across threads: who would have to wake each one?"
+      - "Look at the first argument of the call each thread is waiting in, and compare it across threads: who would have to wake each one?"
 solution:
   - task: t1
     node: node

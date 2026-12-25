@@ -4,8 +4,11 @@ Level: L2. A service called `m3-svc` will not stop when asked. Find out why, the
 
 ```sh
 mira lab start compute/m3
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m3-signals-node bash   # macOS
+docker exec -it clab-mira-compute-m3-signals-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 

@@ -4,8 +4,11 @@ Level: L2. This node reports a high load average while its CPUs have little to d
 
 ```sh
 mira lab start compute/m4
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m4-load-vs-cpu-node bash   # macOS
+docker exec -it clab-mira-compute-m4-load-vs-cpu-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 

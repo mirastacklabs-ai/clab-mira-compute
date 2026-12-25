@@ -1,0 +1,279 @@
+{
+  "uid": "compute-m6",
+  "title": "M6: a quiet process",
+  "tags": [
+    "mira",
+    "compute"
+  ],
+  "schemaVersion": 41,
+  "version": 1,
+  "editable": false,
+  "graphTooltip": 1,
+  "refresh": "5s",
+  "time": {
+    "from": "now-10m",
+    "to": "now"
+  },
+  "timezone": "browser",
+  "templating": {
+    "list": [
+      {
+        "name": "container",
+        "label": "container",
+        "type": "query",
+        "datasource": {
+          "type": "prometheus",
+          "uid": "mira-vm"
+        },
+        "definition": "label_values(mira_cgroup_cpu_usage_seconds_total, container)",
+        "query": {
+          "query": "label_values(mira_cgroup_cpu_usage_seconds_total, container)",
+          "refId": "container"
+        },
+        "refresh": 2,
+        "includeAll": true,
+        "allValue": ".*",
+        "multi": true,
+        "current": {
+          "selected": true,
+          "text": [
+            "All"
+          ],
+          "value": [
+            "$__all"
+          ]
+        },
+        "description": "Your lab node's CONTAINER ID from `docker ps --filter name=clab-mira-compute`. All shows every container on the VM.",
+        "sort": 1
+      }
+    ]
+  },
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Container CPU use (CPUs)",
+      "description": "Per container. CPU time used per second: 1 means one CPU fully busy. Each line is one container, named by the first 12 digits of its id; the legend lists the highest first, telemetry containers included. To find your node, run `docker ps --filter name=clab-mira-compute` (on macOS, `docker --context colima-mira-lab ps ...`) and pick its CONTAINER ID in the `container` box at the top.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "decimals": 2
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "rate(mira_cgroup_cpu_usage_seconds_total{container=~\"$container\"}[20s])",
+          "legendFormat": "{{container}}",
+          "refId": "A"
+        }
+      ],
+      "id": 1,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Context switches per second",
+      "description": "Whole VM, all containers. How often a CPU changed from one task to another.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "rate(mira_host_context_switches_total[20s])",
+          "legendFormat": "switches/s",
+          "refId": "A"
+        }
+      ],
+      "id": 2,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "New processes and threads per second",
+      "description": "Whole VM, all containers. Every fork or new thread since boot, as a rate. A steady rate on an idle system means something keeps starting tasks.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          },
+          "decimals": 1
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "rate(mira_host_forks_total[20s])",
+          "legendFormat": "created/s",
+          "refId": "A"
+        }
+      ],
+      "id": 3,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      }
+    },
+    {
+      "type": "timeseries",
+      "title": "Container memory",
+      "description": "Per container. Memory charged to the container's cgroup. Each line is one container, named by the first 12 digits of its id; the legend lists the highest first, telemetry containers included. To find your node, run `docker ps --filter name=clab-mira-compute` (on macOS, `docker --context colima-mira-lab ps ...`) and pick its CONTAINER ID in the `container` box at the top.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "mira-vm"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "bytes",
+          "min": 0,
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 8,
+            "showPoints": "never",
+            "stacking": {
+              "mode": "none"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "table",
+          "placement": "right",
+          "showLegend": true,
+          "calcs": [
+            "max",
+            "lastNotNull"
+          ],
+          "sortBy": "Max",
+          "sortDesc": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "mira-vm"
+          },
+          "expr": "mira_cgroup_memory_bytes{container=~\"$container\"}",
+          "legendFormat": "{{container}}",
+          "refId": "A"
+        }
+      ],
+      "id": 4,
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      }
+    }
+  ]
+}

@@ -18,8 +18,10 @@ Lab briefs: `docs/plans/labs/mN.md`. Instructor kit: `teacher/`.
 
 ## Course rules
 
-- Core floor: `core: ">=0.2.0"`. `course.yaml` uses only v0.2.0 fields plus `version`. Labs set `telemetry: false` and
-  `topology.defaults.kind: linux`, and run scripts as `sh /opt/lab/x.sh`.
+- Core floor: `core: ">=0.3.0"`. `course.yaml` adds `teacher`, `show_allowlist` and `telemetry`. Labs set
+  `telemetry: true` (m5: `false`, its timing margin needs a quiet VM) and `topology.defaults.kind: linux`, and run scripts as `sh /opt/lab/x.sh`.
+- Lab VM: Colima profile `mira-lab` (context `colima-mira-lab`, from `mira vm up`). Lab runs take a slot with
+  `.dev/vm-slot.sh` (2 at once; m5 and m8 take the whole VM); no lab runs there during a recording.
 - Node image: `ghcr.io/mirastacklabs-ai/mira-compute-node:<version>` (debian:trixie-slim, tini). Fault apps
   compile at lab start.
 - `expect.regex` sees raw stdout, so print values with `printf 'key=%s'`.
@@ -32,10 +34,10 @@ Lab briefs: `docs/plans/labs/mN.md`. Instructor kit: `teacher/`.
 
 ## Commands (containers only; install nothing on the host)
 
-- `make lint` runs all checks; `make dev-mira` downloads core v0.2.0 into `.dev/mira` (checksum verified).
+- `make lint` runs all checks; `make dev-mira` downloads core v0.3.0 into `.dev/mira` (checksum verified).
 - After every lab edit: `.dev/mira course add ./`, or verify tests the old installed copy.
 - `MIRA_LAB_HOME` must be under `$HOME` (Colima mounts only `$HOME`); use `.dev/<name>-home`, never `~/.mira`.
-- Verify: `.dev/mira lab verify <lab-id> --course compute --context colima-mira --verbose`; `--all` for the gate.
+- Verify: `.dev/mira lab verify <lab-id> --course compute --context colima-mira-lab --verbose`; `--all` for the gate.
 - CI: lint, then the image on amd64 and arm64, then a replay of every lab on ubuntu-24.04 and ubuntu-24.04-arm.
 - `lab verify` names its containers `mira-verify-*` (`lab start` uses `clab-mira-compute-<lab>-node`) and hides
   solution stdout when the lab passes. Samplers must target the right name; CI steps run under `bash -e`.

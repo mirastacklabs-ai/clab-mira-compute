@@ -4,7 +4,7 @@ module: M2
 title: Zombies and orphans
 summary: A job service leaves dead children behind. Find the parent, then make it collect them.
 topology: m2-zombies.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 60s
   probes:
@@ -26,7 +26,7 @@ checks:
     hints:
       - "Zombies show state Z. Their PPID column tells you who should have waited for them."
       - |-
-        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'`, then `ps -o pid,comm -p <ppid>`. Write parent_pid=, parent_comm=, zombie_pid= (the PID of one of its zombies) and zombies= on four lines to /root/results/m2-parent.txt.
+        `ps -eo pid,ppid,stat,comm | awk '$3 ~ /^Z/'` lists the zombies with their parent's PID. Which process has that PID?
   - id: t2-zombies
     task: t2
     desc: no zombie stays in the process table
@@ -38,7 +38,7 @@ checks:
       number: {regex: '^zombies_max=([0-9]+)', op: "==", value: 0}
     hints:
       - "A zombie can't be killed: it is already dead. Its parent must call wait(), or exit so PID 1 adopts and reaps it."
-      - "In /root/m2-zombies-src/m2-spawner.c, tell the kernel how to treat SIGCHLD, or call waitpid() where it runs again and again (`man 2 waitpid`). Then rebuild with `make -C /root/m2-zombies-src install` and restart with `m2-ctl`."
+      - "Look at the service's source in /root/m2-zombies-src/: which lines run once, and which run on every pass of the loop? The task sheet's Background lists what a parent can do about SIGCHLD. A change counts only after the rebuild and restart in Task 2."
   - id: t2-running
     task: t2
     desc: the service is still running jobs

@@ -1,3 +1,19 @@
+<!-- session-rules:begin -->
+<!-- markdownlint-disable-next-line MD041 -->
+## Session rules for this course
+
+Follow these in every turn of this lab. They are for you, not for reading out.
+
+1. **Before every `stop_lab`:** `show` `ls /root/results` again in that turn, even if listed earlier; if files, give `docker cp clab-mira-compute-<lab-id>-node:/root/results ./<learner>-<lab-id>` (macOS: `docker --context colima-mira-lab cp ...`) and wait for "done" or "not needed". Stopping deletes them.
+2. **"Resume" or "continue"** means the `resume` tool, never `start_lab`: a fresh node fails work already done.
+3. **First "just tell me":** `next_hint` and the next ladder step only; the full answer waits for the second ask.
+4. **Never call `demo_fix`, `apply`, `reset_lab` or `redo_task` silently.** Write this to the learner first, then call: "I will run ...: it changes ..., the task will count as assisted, and it takes <time>." Time: a few seconds (M8 t4: 4 to 6 minutes). No text before the call means they cannot say no.
+5. **What `show` cannot read:** give the command, ask them to paste the output, and never predict the value: a guess reads as fact.
+6. **Never name a culprit, PID role, fix value or answer** before the learner has found it, even in passing (rule 3's second ask excepted): finding it is the lab.
+7. **Claim only what a tool call ran and returned:** the learner acts on it.
+8. **VM:** `mira vm up` and `mira vm down`; never advise `colima`, which can break other labs.
+<!-- session-rules:end -->
+
 # M5 teacher notes
 
 ## Learning goals
@@ -21,6 +37,9 @@ would read 1.0.
 
 ## Checks
 
+This lab runs without telemetry, so there is no board and `query_metrics` has nothing: its timing margin needs a quiet
+VM.
+
 Measured on colima-mira (arm64, kernel 7.3, 8 CPUs), 5 rounds, each with freshly started apps, about 11 s per
 setting. `batch_cpu_ms` is per 2 s. amd64 has not been measured.
 
@@ -41,12 +60,65 @@ tens. The values above replace those.
 
 ### t1-diag
 
+**Proves:** the learner found the job that competes for the api's CPU, its cgroup, that cgroup's weight and the CPU.
+
+**Evidence:** `show` `pidstat -u -w 1 3` (`%CPU`, `%wait`, `CPU` columns), `mpstat -P ALL 1 1`, `ps -eo
+pid,psr,cls,ni,comm`, then `cat /proc/<pid>/cgroup`, `cat /proc/<pid>/status` (`Cpus_allowed_list`) and `cat
+/sys/fs/cgroup/batch/cpu.weight` with the group the process names.
+
+**Ask:** "Which processes are allowed to run on the CPU the api runs on, and how would you check that?"
+
+**Misconceptions:** "The machine has free CPUs, so the api cannot be starved" (both are pinned to one). Reading `nice`
+values and stopping there: the group is scheduled before the tasks in it. Giving the process's weight instead of its
+cgroup's.
+
+**Ladder:**
+
+1. Look with `show`: `pidstat -u -w 1 3`, then the status and cgroup of the busy process.
+2. Ask them to run `cat /run/m5/stats` and `taskset -pc <pid>` for both apps, and to paste the output.
+3. Nudge: "Two programs want one CPU. What does the kernel use to decide how to split it here?"
+4. Hint 1 (`next_hint` for `t1-diag`).
+5. Hint 2.
+6. Last step before the answer: they have both PIDs; let them read each PID's `cgroup` file and the `cpu.weight`
+   of the directory it names, and fill in the four lines themselves.
+7. For "just tell me": core's rule 6.
+
+**Details:**
+
 Needs `hog_comm=m5-batch`, `hog_cgroup` equal to `/batch` or the live cgroup of `m5-batch`, `hog_weight` equal to
 10000 or to that group's current weight, and `shared_cpu` equal to the CPU the apps started on (`/run/m5/cpu`) or
-that of the running `m5-api`, so a correct diagnosis still passes after a fix. It fails if either app is not running. Measured:
+that of the running `m5-api`, so a correct diagnosis still passes after a fix. It fails if either app is not running.
+Measured:
 `diag_ok=0` before, `diag_ok=1` after.
 
 ### t2-p99
+
+**Proves:** the api now gets the CPU when it wants it: its p99 stretch, as the service itself measures it, is at most
+1.5.
+
+**Evidence:** Learner runs `cat /run/m5/stats` for p99. With `show`: `cat /sys/fs/cgroup/batch/cpu.weight`, `cat
+/sys/fs/cgroup/api/cpu.weight`, `pidstat -u 1 3` (`%wait` of `m5-api`), `cat /proc/<pid>/schedstat` twice (run time and
+wait time of the thread) and `cat /sys/fs/cgroup/batch/cpu.stat`. For a `cpu.max` cap, read `batch/cpu.stat`.
+
+**Ask:** "Both groups want the CPU. With their two weights, what fraction does the service get? Is that enough?"
+
+**Misconceptions:** "Equal shares give the api priority." "`nice` or `chrt -i` on the batch job is enough": both act
+inside its group. "A cap is the same as a low share": a cap limits how much batch runs, not who runs first. Reading p99
+right after the change, before the window has refreshed.
+
+**Ladder:**
+
+1. Look with `show`: both `cpu.weight` files, and `cpu.stat` of `batch` if they set a cap.
+2. Ask them to run `cat /run/m5/stats` about 10 s after their last change and to paste it. For a policy change,
+   also `chrt -p <pid>`.
+3. Nudge: "What is scheduled first here, the group or the thread? Where does your change act?"
+4. Hint 1 (`next_hint` for `t2-p99`).
+5. Hint 2.
+6. Last step before the answer: the control is the batch cgroup's own weight file; ask them what share the api
+   needs (2 ms in every 10) and let them choose a number, then measure.
+7. For "just tell me": core's rule 6.
+
+**Details:**
 
 Passes at 1.5 or less. It waits for the service to rewrite `/run/m5/stats`, so a hand-written file or a stopped
 service gives `NA`, as does a window of fewer than 500 requests. Values are in the table: worst fixed 1.00, best
@@ -54,8 +126,43 @@ broken 522.
 
 ### t2-batch
 
+**Proves:** the api was protected without stopping the batch job: it still gets CPU.
+
+**Evidence:** `show` `ps -eo pid,stat,comm` (not `T` or `Z`), `pidstat -u 1 3`, `cat /sys/fs/cgroup/batch/cpu.stat`
+twice (`usage_usec` must grow) and `cat /sys/fs/cgroup/batch/cpu.max`. The frozen state is in `cgroup.freeze`, which the
+learner reads.
+
+**Ask:** "How would you show the owner of that job that it is still making progress?"
+
+**Misconceptions:** "Killing it is the quickest fix" (the work is lost). "Frozen is not stopped": both fail the check.
+
+**Ladder:**
+
+1. Look with `show`: the job's state in `ps` and `usage_usec` in `cpu.stat`, twice.
+2. Ask them to run `cat /sys/fs/cgroup/batch/cgroup.freeze` and to paste the output.
+3. Nudge: "Is the job slowed, or is it not running at all? Which number would tell?"
+4. Hint 1 (`next_hint` for `t2-batch`).
+5. Hint 2.
+6. Last step before the answer: whatever stops it (a signal, the freezer or a very small cap) is what they
+   have to undo; ask which one they used.
+7. For "just tell me": core's rule 6.
+
+**Details:**
+
 Needs at least 500 ms of CPU for `m5-batch` in 2 s. Broken: 2000. Fixed with weight 1: 1600 to 1610. A stopped,
 frozen or killed job gives 0 or `NA`.
+
+## Learner runs
+
+`show` cannot read these. Ask the learner to run the exact command on the node and paste the output. Never guess
+what it holds, and never say you ran it.
+
+| Command | Gives |
+|---|---|
+| `cat /run/m5/stats` | `p99_stretch`, `p50_stretch`, `n`, timestamp |
+| `taskset -pc <pid>` | the CPUs a process may use (`show` also has `Cpus_allowed_list` in `/proc/<pid>/status`) |
+| `chrt -p <pid>` | the scheduling policy (`show` also has `policy` in `/proc/<pid>/sched`: 0 normal, 5 idle) |
+| `cat /sys/fs/cgroup/batch/cgroup.freeze` | whether the group is frozen |
 
 ## Sim pitfalls
 

@@ -4,8 +4,11 @@ Level: L1. Nothing is broken here: you observe a small family of running process
 
 ```sh
 mira lab start compute/m1
-mira lab shell node
+docker --context colima-mira-lab exec -it clab-mira-compute-m1-process-lifecycle-node bash   # macOS
+docker exec -it clab-mira-compute-m1-process-lifecycle-node bash   # Linux
 ```
+
+The tutor's `Shell:` line gives the same command.
 
 ## Background
 
@@ -19,11 +22,14 @@ A Linux process is born, runs, exits and is collected:
    (and by which signal).
 
 `/proc/<pid>/` is the kernel's view of one process. In `/proc/<pid>/status`, `Name:` is the command name, `State:`
-is what it is doing, `Pid:` and `PPid:` place it in the tree. `/proc/<pid>/comm` is the command name alone. A name
-changes at `exec`: a new child still carries its parent's name until it starts another program.
+is what it is doing, `Pid:` and `PPid:` place it in the tree. `/proc/<pid>/comm` is the command name alone, and
+`/proc/<pid>/cmdline` is the command line the program was started with. A new child carries its parent's name until it
+runs `exec`, or renames itself with `prctl(PR_SET_NAME)`. Here `m1-leaf` gets its name from `exec`, while `m1-root`
+and `m1-worker` rename themselves, which changes `comm` but not `cmdline`. So `cat /proc/<pid>/comm` and
+`cat /proc/<pid>/cmdline` differ for a worker.
 
 If a parent exits first, its children are orphans, and PID 1 adopts them. PID 1 must then `wait` for them, so a
-container needs a PID 1 that does. Here it is `tini`. Lab M2 builds on this.
+container needs a PID 1 that does. Lab M2 builds on this.
 
 ## Task 1: Map the process tree
 

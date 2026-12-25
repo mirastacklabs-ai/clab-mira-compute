@@ -4,7 +4,7 @@ module: M7
 title: Perf and flame graphs
 summary: Sample a slow program with perf, find the hot function in a flame graph, fix it and measure the speedup.
 topology: m7-perf-flamegraphs.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:
@@ -20,9 +20,10 @@ checks:
     task: t1
     desc: the saved hot function is the one perf shows
     node: node
-    cmd: sh /opt/lab/check-hot.sh
+    cmd: |-
+      sh /opt/lab/check-hot.sh | awk -F= '{printf "hot_ok=%d", $2 == "normalize_key"}'
     expect:
-      regex: '^hot_function=normalize_key$'
+      number: {regex: '^hot_ok=([0-9]+)', op: "==", value: 1}
     hints:
       - "Sample it: `perf record -e cpu-clock -g -p <pid> -o /root/results/m7.perf.data -- sleep 10`, then `perf report -i /root/results/m7.perf.data --stdio --no-children 2>/dev/null`."
       - "The top self-time entry is the function to name: write `hot_function=<it>`."
@@ -58,7 +59,7 @@ checks:
       number: {regex: '^speedup=([0-9.]+)', op: ">=", value: 10}
     hints:
       - "What does the loop condition cost on every iteration?"
-      - "`strlen` walks the whole key each time it is called. Does the length change while the loop runs? Change the loop, then rebuild with make install."
+      - "In /root/m7-perf-flamegraphs-src/m7-index.c, read the loop header of the function your profile puts on top: what runs again before every character, and can its result change inside the loop?"
 solution:
   - task: t1
     node: node

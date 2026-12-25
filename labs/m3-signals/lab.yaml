@@ -4,7 +4,7 @@ module: M3
 title: Signals
 summary: Find out why a service ignores SIGTERM and make it shut down gracefully.
 topology: m3-signals.clab.yml
-telemetry: false
+telemetry: true
 ready:
   timeout: 120s
   probes:
@@ -39,14 +39,14 @@ checks:
       - "Follow m3-ctl to the launcher script. Look for what it does with signals before `exec`, and remember that a running process keeps its dispositions."
   - id: t2-stop
     task: t2
-    desc: a service started by m3-run stops cleanly on SIGTERM
+    desc: a newly launched service stops cleanly on SIGTERM
     node: node
     cmd: sh /opt/lab/check-stop.sh
     timeout: 20s
     expect:
       number: {regex: '^stop_ms=([0-9]+)', op: "<", value: 5000}
     hints:
-      - "The check starts its own copy through /usr/local/bin/m3-run and sends SIGTERM."
+      - "The check starts its own copy the way m3-ctl does and sends SIGTERM."
       - "The launcher decides what a new service ignores. Once it is right, `time m3-ctl stop` on a new instance takes about a second."
 solution:
   - task: t1

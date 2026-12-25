@@ -1,0 +1,69 @@
+# SPDX-License-Identifier: Apache-2.0
+site_name: clab-mira-compute
+site_description: Containerlab course on Linux compute (processes, signals, scheduling, syscalls, perf)
+repo_url: https://github.com/mirastacklabs-ai/clab-mira-compute
+repo_name: mirastacklabs-ai/clab-mira-compute
+edit_uri: edit/main/docs/
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+  features:
+    - content.action.edit
+    - navigation.top
+
+markdown_extensions:
+  - pymdownx.snippets:
+      base_path: .
+      check_paths: true
+  - tables
+  - admonition
+  - toc:
+      permalink: true
+
+# Plans stay in the repo and are not part of the site.
+exclude_docs: |
+  /plans/
+
+nav:
+  - Home: index.md
+  - Getting started: getting-started.md
+  - AI tutor: tutor.md
+  - Install:
+      - install/index.md
+      - macOS (Colima): install/macos.md
+      - Linux (native): install/linux.md
+  - Labs:
+      - labs/index.md
+      - "M1: Process lifecycle": labs/m1-process-lifecycle.md
+      - "M2: Zombies": labs/m2-zombies.md
+      - "M3: Signals": labs/m3-signals.md
+      - "M4: Load vs CPU": labs/m4-load-vs-cpu.md
+      - "M5: Noisy neighbour": labs/m5-noisy-neighbour.md
+      - "M6: Syscall tracing": labs/m6-syscall-tracing.md
+      - "M7: perf and flame graphs": labs/m7-perf-flamegraphs.md
+      - "M8: Troubleshooting": labs/m8-troubleshooting.md
+  - GUI:
+      - Lab panel: gui/panel.md
+      - Telemetry and dashboards: gui/grafana.md
+  - Troubleshooting: troubleshooting.md
+  - FAQ: faq.md
+  - Compatibility: compatibility.md
+  - Changelog: changelog.md
+  - Reference:
+      - reference/index.md
+      - Tutor commands: reference/tutor-commands.md
+      - Metrics: reference/metrics.md
+      - Node image: reference/node-image.md
+      - Results files: reference/results-files.md
+      - Environment variables: reference/env.md
