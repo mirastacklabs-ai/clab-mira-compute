@@ -9,11 +9,12 @@ field() {
 	awk -v k="$1" '{ for (i = 1; i <= NF; i++) { split($i, a, "="); if (a[1] == k) print a[2] } }' "$f" 2>/dev/null
 }
 
-# the pid named in $f, when it is the monitor and $f is at most 5 s old
+# the pid named in $f, when it is the monitor, without M8_K set, and $f is at most 5 s old
 monitor() {
 	p=$(field pid)
 	case "$p" in '' | *[!0-9]*) return 1 ;; esac
 	[ "$(tr '\0' ' ' 2>/dev/null <"/proc/$p/cmdline")" = "sh /opt/lab/m8-slo.sh " ] &&
+		! grep -qz '^M8_K=' "/proc/$p/environ" 2>/dev/null &&
 		[ $(($(date +%s) - $(stat -c %Y "$f"))) -le 5 ] && echo "$p"
 }
 

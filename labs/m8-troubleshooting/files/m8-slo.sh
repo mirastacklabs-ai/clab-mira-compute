@@ -3,7 +3,7 @@
 # SLO monitor: one sample a second, the last 300 kept. slo.why says what each bad one failed.
 # For the api a sample needs fresh stats, and in that second CPU time used and a wait for a CPU
 # at most K times that time (/proc/<pid>/schedstat: run time, wait time). slo.wx logs that ratio.
-K=${M8_K:-2}
+K=2
 ring=/run/m8/slo.ring
 why=/run/m8/slo.why
 wx=/run/m8/slo.wx
