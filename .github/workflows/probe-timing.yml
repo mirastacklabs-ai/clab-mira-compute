@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: Apache-2.0
+name: probe-timing
+
+on:
+  push:
+    branches: [probe/k5-timing]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    name: image (${{ matrix.arch }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: ubuntu-24.04, arch: amd64}
+          - {os: ubuntu-24.04-arm, arch: arm64}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make image DOCKER=docker LAB_DOCKER=docker
+      - run: make image-smoke LAB_DOCKER=docker
+      - name: Save the image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          version=$(awk '$1 == "version:" {print $2}' course.yaml)
+          docker save "ghcr.io/mirastacklabs-ai/mira-compute-node:$version" | zstd -o "node-$ARCH.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: node-${{ matrix.arch }}
+          path: node-${{ matrix.arch }}.tar.zst
+          retention-days: 1
+          if-no-files-found: error
+
+  timing:
+    name: timing (${{ matrix.arch }}, ${{ matrix.lab }}, ${{ matrix.replica }})
+    needs: image
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [amd64, arm64]
+        lab: [m5, m8]
+        replica: [1, 2, 3, 4, 5]
+        include:
+          - {arch: amd64, os: ubuntu-24.04}
+          - {arch: arm64, os: ubuntu-24.04-arm}
+    env:
+      LAB: ${{ matrix.lab }}
+      ARCH: ${{ matrix.arch }}
+      REPLICA: ${{ matrix.replica }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: node-${{ matrix.arch }}
+      - name: Load the image
+        env:
+          ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          zstd -dc "node-$ARCH.tar.zst" | docker load
+      - run: make dev-mira
+      - name: Measure broken and fixed
+        shell: bash
+        run: |
+          export MIRA_LAB_HOME="$RUNNER_TEMP/mira-home"
+          bash tools/probe-timing.sh 2>&1 | tee timing.log
+          exit "${PIPESTATUS[0]}"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: timing-${{ matrix.arch }}-${{ matrix.lab }}-${{ matrix.replica }}
+          path: timing.log
