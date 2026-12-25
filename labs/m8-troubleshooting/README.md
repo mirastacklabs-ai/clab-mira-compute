@@ -31,10 +31,12 @@ The monitor takes one sample a second. A sample is **good** when all of these ho
 
 - the API's stats are fresh (at most 5 s old) and its `p99_stretch` is at most 1.5;
 - no dead entry older than 2 s is in the process table;
-- the running service would accept a request to stop.
+- the running service would accept a request to stop;
+- the job service, the API and the other job are all running, not stopped.
 
-The SLO is **at least 99% good samples over the last 5 minutes** (300 samples). `/run/m8/slo` shows
-`window_s=<samples> good_pct=<share>`. After your last fix, the old bad samples need 5 minutes to age out.
+The SLO is **at least 90% good samples over the last 5 minutes** (300 samples). `/run/m8/slo` shows
+`window_s=<samples> good_pct=<share>`. `/run/m8/slo.why`
+lists what each bad sample failed. After your last fix, the old bad samples need about 5 minutes to age out.
 
 ## A way to triage
 

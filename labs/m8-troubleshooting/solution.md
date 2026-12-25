@@ -55,7 +55,7 @@ A cap such as `echo "3000 10000" > cpu.max` is not reliable: its period equals t
 ## Task 4: Hold the SLO and report
 
 ```sh
-watch cat /run/m8/slo            # wait for window_s=300 and good_pct >= 99
+watch cat /run/m8/slo            # wait for window_s=300 and good_pct >= 90
 cat > /root/results/m8-incident.txt <<'END'
 cause_1=zombies from m2-spawner never calling wait
 cause_2=m3-run ignores SIGTERM, inherited across exec
@@ -73,4 +73,4 @@ END
 mira lab solution --apply
 ```
 
-This takes about 6 minutes, most of it waiting for the SLO window, and up to 15 if a busy host spoils some samples.
+This takes about 6 minutes, most of it waiting for the SLO window.

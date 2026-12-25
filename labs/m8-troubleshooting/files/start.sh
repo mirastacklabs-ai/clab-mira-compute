@@ -14,7 +14,9 @@ CPU=$CPU BATCH_WEIGHT=10000 sh /opt/lab/cg-init.sh
 
 m2-ctl start
 m3-ctl start
+# the monitor stays off the api's CPU, so it does not disturb what it measures
+others=$(seq 0 $(($(nproc) - 1)) | grep -vx "$CPU" | paste -sd, -)
 pgrep -f '^sh /opt/lab/m8-slo.sh' >/dev/null ||
-	setsid -f sh /opt/lab/m8-slo.sh </dev/null >>/var/log/m8-slo.log 2>&1
+	setsid -f taskset -c "${others:-0}" sh /opt/lab/m8-slo.sh </dev/null >>/var/log/m8-slo.log 2>&1
 
 mkdir -p /run/mira && touch /run/mira/ready

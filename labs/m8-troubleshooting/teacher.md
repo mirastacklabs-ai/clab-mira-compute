@@ -54,20 +54,24 @@ or `NA`.
 
 ### t4-slo
 
-Share of good samples, once 300 samples exist. Broken: `NA`, then 0. Fixed: 100. The bound of 99 allows 3 bad
-samples in 300.
+Share of good samples over 300 x 1 s; the bound is 90, so 30 may be bad. `NA` unless the monitor named by `pid=` in
+`/run/m8/slo` is running, is at least 300 s old, and its 300-line ring gives the same share. Broken, or with only one
+of the three faults fixed: 0. Fixed: 100 in most runs; on a busy host one run stayed under 99 for 400 s after the
+fixes (value not recorded), which is why the bound is 90 and not 99. One p99 hiccup costs about 10 samples.
 
 ### t4-report
 
-Needs `zombie`, `TERM` or `SIGTERM`, and `weight`, `cgroup` or `batch` in the file, and at least 8 good samples among
-the last 10, so a report written without the fixes fails. Broken with a complete file: 0. Fixed: 1.
+Needs `zombie`, `TERM` or `SIGTERM`, and `weight`, `cgroup` or `batch` in the file, the monitor running, and at least
+45 good samples among the last 60, so a report written without the fixes fails. Broken with a complete file: 0.
+Fixed: 1.
 
 ## Sim pitfalls
 
 - After the last fix, `t4-slo` needs about 5 minutes. `mira lab solution --apply` waits for it.
 - A monitor sample can be bad for a few seconds during a restart of a service. These age out with the window.
-- The p99 covers 10 s, so one short hiccup of a busy host can turn about 10 samples bad, more than the budget of 3.
-  The SLO then recovers 5 minutes later. `uniq -c /run/m8/slo.ring` shows where the bad samples are.
+- The p99 covers 10 s, so one short hiccup of a busy host turns about 10 samples bad. The budget of 30 takes two or
+  three of those. `/run/m8/slo.why` shows when and why samples were bad.
+- Not measured on a 2-vCPU host, where the monitor and every other process share the one CPU that is not the API's.
 - Stopping the job service or the batch job makes some symptoms vanish. `t1-running` and `t3-batch` catch that.
 - A `waitpid` loop passes: the monitor and `t1-zombies` ignore zombies younger than 2 s.
 - `t2-stop` passes as soon as `m3-run` is fixed, but the SLO stays bad until the running service is restarted.
@@ -82,4 +86,5 @@ the last 10, so a report written without the fixes fails. Broken with a complete
 - Ask which of the three symptoms the learner can reproduce, and start there.
 - For each symptom ask: which process, who started it, and what resource or signal is involved?
 - Point back to the M2, M3 or M5 task with the same symptom.
-- If `good_pct` stays low after the fixes, read `tail /run/m8/slo.ring` and test the three conditions one by one.
+- If `good_pct` stays low after the fixes, read `tail /run/m8/slo.why`: `p99`, `zombie`, `term`, `down:<name>` or
+  `stopped:<name>` says which condition to test.
