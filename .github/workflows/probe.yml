@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: Apache-2.0
-# TEMPORARY probe for the m8 SLO flake on amd64. Never merged; branch is deleted after.
+# TEMPORARY probe for the m8 SLO. Never merged; branch is deleted after.
 name: probe-m8
 
 on:
@@ -10,8 +10,14 @@ permissions:
 
 jobs:
   image:
-    runs-on: ubuntu-24.04
+    name: image (${{ matrix.arch }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - {arch: amd64, runner: ubuntu-24.04}
+          - {arch: arm64, runner: ubuntu-24.04-arm}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -21,62 +27,66 @@ jobs:
         run: |
           set -euo pipefail
           version=$(awk '$1 == "version:" {print $2}' course.yaml)
-          docker save "ghcr.io/mirastacklabs-ai/mira-compute-node:$version" | zstd -o node-amd64.tar.zst
+          docker save "ghcr.io/mirastacklabs-ai/mira-compute-node:$version" | zstd -o node-${{ matrix.arch }}.tar.zst
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: node-amd64
-          path: node-amd64.tar.zst
+          name: node-${{ matrix.arch }}
+          path: node-${{ matrix.arch }}.tar.zst
           retention-days: 1
 
   probe:
-    name: probe (${{ matrix.fix }} ${{ matrix.n }})
+    name: probe (${{ matrix.job }})
     needs: image
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-24.04' }}
     timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
-        fix: [weight, move]
-        n: [1, 2, 3, 4, 5, 6]
+        include:
+          - {job: weight-1, arch: amd64, args: "verify weight"}
+          - {job: weight-2, arch: amd64, args: "verify weight"}
+          - {job: weight-3, arch: amd64, args: "verify weight"}
+          - {job: weight-4, arch: amd64, args: "verify weight"}
+          - {job: move-1, arch: amd64, args: "verify move"}
+          - {job: move-2, arch: amd64, args: "verify move"}
+          - {job: move-3, arch: amd64, args: "verify move"}
+          - {job: move-4, arch: amd64, args: "verify move"}
+          - {job: arm-weight-1, arch: arm64, args: "verify weight"}
+          - {job: arm-weight-2, arch: arm64, args: "verify weight"}
+          - {job: arm-move-1, arch: arm64, args: "verify move"}
+          - {job: chain-a, arch: amd64, args: "states none= t1=t1 t1+t2=t2"}
+          - {job: chain-b, arch: amd64, args: "states t2=t2 t2+t3=t3"}
+          - {job: chain-c, arch: amd64, args: "states t3=t3 t1+t3=t1"}
+          - {job: equal, arch: amd64, args: "states equal=t1,t2,w100"}
+          - {job: w10-1, arch: amd64, args: "states w10=t1,t2,w10"}
+          - {job: w10-2, arch: amd64, args: "states w10=t1,t2,w10"}
+          - {job: w5, arch: amd64, args: "states w5=t1,t2,w5"}
+          - {job: w30, arch: amd64, args: "states w30=t1,t2,w30"}
+          - {job: chrt, arch: amd64, args: "states chrt=t1,t2,chrt"}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: node-amd64
-      - run: zstd -dc node-amd64.tar.zst | docker load
+          name: node-${{ matrix.arch }}
+      - run: zstd -dc node-${{ matrix.arch }}.tar.zst | docker load
       - run: make dev-mira
-      - name: Pick the t3 fix
-        if: matrix.fix == 'move'
+      - name: Probe
+        env:
+          ARGS: ${{ matrix.args }}
+          JOB: ${{ matrix.job }}
         run: |
-          sed -i 's#echo 1 > /sys/fs/cgroup/batch/cpu.weight \&\& sleep 12#for p in $(pgrep -x m5-batch); do taskset -a -p -c 0 $p >/dev/null; done \&\& sleep 12#' labs/m8-troubleshooting/lab.yaml
-          grep -c 'taskset -a -p -c 0' labs/m8-troubleshooting/lab.yaml
-      - name: Verify m8 with samplers
-        shell: bash
-        run: |
-          set -o pipefail
-          export MIRA_LAB_HOME="$RUNNER_TEMP/mira-home"
-          C=clab-mira-compute-m8-troubleshooting-node
-          (set +e; while sleep 2; do
-             h=$(awk '$1=="cpu" || $1=="cpu2" {printf "%s=%s idle_%s=%s ", $1, $9, $1, $5}' /proc/stat || true)
-             c=$(docker exec $C sh -c 'cat /run/m5/stats; echo; echo "ring=$(tail -n1 /run/m8/slo.ring)"; tail -n1 /run/m8/slo.why 2>/dev/null' 2>/dev/null | tr "\n" " ")
-             echo "$(date +%s) $h $c"
-           done) > samp.log 2>&1 &
-          .dev/mira course add ./
-          .dev/mira lab verify m8-troubleshooting --course compute --verbose 2>&1 | tee verify.log
-      - name: Sampler summary
-        if: always()
-        run: |
-          echo "lines: $(wc -l < samp.log)"
-          awk '{for (i = 2; i <= NF; i++) { split($i, a, "="); v[a[1]] = a[2] }
-                st = v["cpu"] - pst; s2 = v["cpu2"] - ps2; pst = v["cpu"]; ps2 = v["cpu2"]
-                if (NR > 1) { n++; tot += st; if (v["ring"] == "0") { bad++; bst += st; print "BAD", $1, "steal_all=" st, "steal_cpu2=" s2, "p99=" v["p99_stretch"], "p50=" v["p50_stretch"] } }
-               } END { print "intervals", n, "bad", bad, "steal_all_total", tot, "steal_in_bad", bst }' samp.log > summ.txt
-          tail -n1 summ.txt; grep BAD summ.txt | head -25
+          read -r mode rest <<<"$ARGS"
+          # shellcheck disable=SC2086
+          bash .github/probe.sh "$mode" "$JOB" $rest
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: samp-${{ matrix.fix }}-${{ matrix.n }}
-          path: samp.log
+          name: probe-${{ matrix.job }}
+          path: |
+            result.txt
+            wx.log
+            verify.log
+          if-no-files-found: ignore
           retention-days: 3
