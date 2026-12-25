@@ -38,7 +38,7 @@ checks:
       number: {regex: '^zombies_max=([0-9]+)', op: "==", value: 0}
     hints:
       - "A zombie can't be killed: it is already dead. Its parent must call wait(), or exit so PID 1 adopts and reaps it."
-      - "In /root/m2-zombies-src/m2-spawner.c, tell the kernel how to treat SIGCHLD, or call waitpid() where it runs again and again (`man 2 waitpid`). Then rebuild with `make -C /root/m2-zombies-src install` and restart with `m2-ctl`."
+      - "Look in /root/m2-zombies-src/m2-spawner.c: which lines run once, and which run on every pass of the loop? The task sheet's Background lists what a parent can do about SIGCHLD. A change counts only after the rebuild and restart in Task 2."
   - id: t2-running
     task: t2
     desc: the service is still running jobs

@@ -25,8 +25,7 @@ checks:
       number: {regex: '^tree_ok=([0-9]+)', op: "==", value: 1}
     hints:
       - "List every process with its parent: `ps -eo pid,ppid,comm`. Which ones start with m1-?"
-      - |-
-        `ps -eo pid=,ppid=,comm= | awk '$3 ~ /^m1-/ {printf "pid=%s ppid=%s comm=%s\n", $1, $2, $3}' > /root/results/m1-tree.txt`
+      - "The values are in the PID, PPID and command name columns of that `ps` list. Task 1 of the task sheet shows the line format for /root/results/m1-tree.txt: one line per m1- process."
   - id: t1-init
     task: t1
     desc: the name of PID 1 is saved
@@ -37,7 +36,7 @@ checks:
       regex: '^init_comm=tini$'
     hints:
       - "Every container has a PID 1. What is its name? `cat /proc/1/comm`"
-      - "Append `init_comm=tini` to the file."
+      - "The check reads an `init_comm=` line in /root/results/m1-tree.txt (Task 1). Its value is the name you read for PID 1."
   - id: t2-reap
     task: t2
     desc: a leaf killed with SIGTERM was reaped by the saved worker
@@ -47,7 +46,7 @@ checks:
       number: {regex: '^reap_ok=([0-9]+)', op: "==", value: 1}
     hints:
       - "Pick one m1-leaf, note its PPID, then `kill -TERM <pid>` and read /run/m1/reaped.log."
-      - "Write pid=<leaf>, signal=15 and reaper=<its PPID> on three lines to /root/results/m1-reap.txt."
+      - "The line for your leaf in /run/m1/reaped.log records the signal and who collected it. Save them to /root/results/m1-reap.txt in the three-line format of Task 2."
 solution:
   - task: t1
     node: node

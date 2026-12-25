@@ -9,11 +9,17 @@
 
 ## Concepts by task
 
-- t1: the process tree, `comm`, `PPid`, PID 1 (`tini`) in a container.
+- t1: the process tree, `comm`, `PPid`, PID 1 (`tini`) in a container. The leaf gets its name from `exec`. `m1-root` and
+  `m1-worker` rename themselves after `fork` with `prctl(PR_SET_NAME)`, which changes `comm` but not `cmdline`, so for a
+  worker `/proc/<pid>/comm` and `/proc/<pid>/cmdline` differ.
 - t2: signals end a process; the parent's `waitpid` gets the signal number; a supervisor restarts its child with a
   new PID.
 
 ## Checks
+
+`show` reads `ps`, `pstree` and `/proc`. It cannot read `/run/m1/reaped.log`: the learner runs that (see
+`## Learner runs`). Never guess what the log holds. Board signals (`query_metrics`, only with telemetry on):
+`rate(mira_host_forks_total[1m])` and `mira_host_procs_running`. Both cover the whole VM, not one node.
 
 ### t1-tree
 
@@ -21,14 +27,81 @@ Compares the saved `m1-root` and `m1-worker` lines with the live PID and PPID, a
 PPID is a live worker. Leaf PIDs are not compared, because t2 replaces one. Measured on arm64: `tree_ok=0` before,
 `tree_ok=1` after.
 
+**Proves:** the learner read the live parent and child relations and saved them.
+
+**Evidence:** `show`: `ps -eo pid=,ppid=,comm=` or `pstree -p`; `cat /proc/<pid>/comm` and `cat /proc/<pid>/cmdline` for
+a worker.
+
+**Ask:** "Pick one `m1-leaf`. Who is its parent, and who is that process's parent?"
+
+**Misconceptions:** A new process always shows a new name (a forked child keeps the parent's until it execs or renames
+itself). `comm` and `cmdline` are the same thing. `docker top` PIDs are the node's PIDs.
+
+**Ladder:**
+
+1. Look with `show`: `pstree -p`, then `ps -eo pid=,ppid=,comm=`.
+2. Nothing for the learner to paste: `show` reads all of it.
+3. Nudge: "Which column tells you who started a process?"
+4. Hint 1 (`next_hint`): list every process with its parent and pick out the `m1-` ones.
+5. Hint 2: the columns to copy and the file format in the task sheet.
+6. Last step before the answer: the learner has the five `m1-` rows on screen and only has to write them in the
+   `pid= ppid= comm=` format.
+7. "Just tell me": core's rule 6.
+
 ### t1-init
 
 Needs `init_comm=tini` in the tree file. Measured: `init_comm=NA` before, `init_comm=tini` after.
+
+**Proves:** the learner looked up what runs as PID 1.
+
+**Evidence:** `show`: `cat /proc/1/comm`.
+
+**Ask:** "If a worker died, who would adopt its leaf?"
+
+**Misconceptions:** PID 1 in a container is `systemd`, or is the first `m1-` process. PID 1 is only special at boot.
+
+**Ladder:**
+
+1. Look with `show`: `pstree -p` (read its root).
+2. Nothing for the learner to paste.
+3. Nudge: "Which number is at the top of the tree, and where does the kernel keep that process's name?"
+4. Hint 1: PID 1 and `/proc/1/comm`.
+5. Hint 2: the `init_comm=` line in the tree file.
+6. Last step before the answer: the learner has read `/proc/1/comm` and only has to add the line.
+7. "Just tell me": core's rule 6.
 
 ### t2-reap
 
 Needs `pid`, `signal=15` and `reaper` to match one line of `/run/m1/reaped.log`. Measured: `reap_ok=0` before,
 `reap_ok=1` after.
+
+**Proves:** the parent learnt through `waitpid` which signal ended its child.
+
+**Evidence:** learner runs `cat /run/m1/reaped.log`; `show`: `ps -eo pid=,ppid=,comm=` before and after.
+
+**Ask:** "When the leaf dies, which process is told, and how would you know its PID before you send the signal?"
+
+**Misconceptions:** The leaf logs its own death. `reaper` is PID 1 or `m1-root`. A leaf's PID can still be looked up
+after the kill. A replacement leaf reuses the old PID.
+
+**Ladder:**
+
+1. Look with `show`: `ps -eo pid=,ppid=,comm=` for the current leaves and their parents. Look again after the kill.
+2. Ask the learner to run `cat /run/m1/reaped.log` and paste the output.
+3. Nudge: "What changed in the list, and what did the program write down about it?"
+4. Hint 1: note a leaf's PPID, `kill -TERM` it, read the log.
+5. Hint 2: the log line for that leaf holds what the answer file asks for.
+6. Last step before the answer: the learner has the log line and only has to copy its fields into
+   `/root/results/m1-reap.txt`.
+7. "Just tell me": core's rule 6.
+
+## Learner runs
+
+`show` cannot read this. Ask for the exact command and the pasted output:
+
+- `cat /run/m1/reaped.log`
+
+The learner also sends the signal (`kill -TERM <pid>`) and writes the answer files.
 
 ## Sim pitfalls
 
