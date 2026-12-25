@@ -112,7 +112,7 @@ jobs:
           set -euo pipefail
           version=${GITHUB_REF_NAME#v}
           {
-            echo "Linux Compute course $version for mira v0.2.0 or later: \`mira course add compute\`."
+            echo "Linux Compute course $version for mira v0.3.0 or later: \`mira course add compute\`."
             echo
             echo "Node image: \`ghcr.io/mirastacklabs-ai/mira-compute-node:$version\` (linux/amd64, linux/arm64)."
           } > notes.md
