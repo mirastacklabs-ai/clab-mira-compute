@@ -19,7 +19,7 @@ Lab briefs: `docs/plans/labs/mN.md`. Instructor kit: `teacher/`.
 ## Course rules
 
 - Core floor: `core: ">=0.3.0"`. `course.yaml` adds `teacher`, `show_allowlist` and `telemetry`. Labs set
-  `telemetry: true` and `topology.defaults.kind: linux`, and run scripts as `sh /opt/lab/x.sh`.
+  `telemetry: true` (m5: `false`, its timing margin needs a quiet VM) and `topology.defaults.kind: linux`, and run scripts as `sh /opt/lab/x.sh`.
 - Lab VM: Colima profile `mira-lab` (context `colima-mira-lab`, from `mira vm up`). Lab runs take a slot with
   `.dev/vm-slot.sh` (2 at once; m5 and m8 take the whole VM); no lab runs there during a recording.
 - Node image: `ghcr.io/mirastacklabs-ai/mira-compute-node:<version>` (debian:trixie-slim, tini). Fault apps
