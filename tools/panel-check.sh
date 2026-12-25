@@ -85,6 +85,19 @@ expect200 /api/status
 hints=$(jq_ -r --arg c "$check" '.tasks[].checks[] | select(.id == $c) | .hints' <"$body")
 [ "$hints" = 1 ] || fail "$check shows $hints revealed hints, want 1"
 
+# The leak scan covers what the panel serves before the lab is solved: afterwards a check shows the value the
+# learner found, which is an answer token by design.
+tokens=$root/tools/leak-tokens.txt
+if [ -f "$tokens" ]; then
+  grep -v -e '^$' -e '^#' "$tokens" >"$tmp/tokens" || true
+  if [ -s "$tmp/tokens" ] && grep -h -o -F -f "$tmp/tokens" "$tmp"/body*.json >"$tmp/leaks"; then
+    sort -u "$tmp/leaks"
+    fail "panel JSON holds answer tokens"
+  fi
+  leak=clean
+else
+  leak="skipped (no tools/leak-tokens.txt)"
+fi
 "$MIRA" lab solution --apply --yes >"$tmp/apply.log" 2>&1 || { cat "$tmp/apply.log"; fail "solution --apply"; }
 for task in $tasks; do
   i=0
@@ -100,15 +113,4 @@ done
 call GET /api/status
 expect200 /api/status
 
-tokens=$root/tools/leak-tokens.txt
-if [ -f "$tokens" ]; then
-  grep -v -e '^$' -e '^#' "$tokens" >"$tmp/tokens" || true
-  if [ -s "$tmp/tokens" ] && grep -h -o -F -f "$tmp/tokens" "$tmp"/body*.json >"$tmp/leaks"; then
-    sort -u "$tmp/leaks"
-    fail "panel JSON holds answer tokens"
-  fi
-  leak=clean
-else
-  leak="skipped (no tools/leak-tokens.txt)"
-fi
 echo "OK: panel-check $alias: status, course, check and hint pass; leak scan $leak"

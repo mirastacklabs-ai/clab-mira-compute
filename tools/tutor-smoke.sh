@@ -1,7 +1,7 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # Drive `mira mcp` through a fixed tutor session on m1: no model needed.
-# Env: MIRA (mira binary), CTX (docker context), MIRA_LAB_HOME (under $HOME), MIRA_GRAFANA_PORT (optional).
+# Env: MIRA (mira binary), CTX (docker context; empty = colima-mira-lab on macOS, else the current one), MIRA_LAB_HOME (under $HOME), MIRA_GRAFANA_PORT (optional).
 # Prints "PASS tutor-smoke" or "FAIL <step>: <response>". A watchdog ends a session that runs over 120 s.
 # A local run takes a slot of the lab VM first (.dev/vm-slot.sh).
 set -u
@@ -10,9 +10,10 @@ trap '' PIPE
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
 MIRA=${MIRA:-$ROOT/.dev/mira}
-CTX=${CTX:-colima-mira-lab}
+CTX=${CTX:-}
+[ -n "$CTX" ] || [ "$(uname -s)" != Darwin ] || CTX=colima-mira-lab
 export MIRA_LAB_HOME="${MIRA_LAB_HOME:-$ROOT/.dev/tutor-smoke-home}"
-export MIRA_DOCKER_CONTEXT="$CTX"
+[ -z "$CTX" ] || export MIRA_DOCKER_CONTEXT="$CTX"
 NAME=tutor-smoke
 cd "$ROOT" || exit 1
 
@@ -88,7 +89,7 @@ grep -q 'teacher yes, allowlist 9' "$work/check.log" || fail course-check "no 't
 "$MIRA" course add ./ >"$work/add.log" 2>&1 || fail course-add "$(cat "$work/add.log")"
 
 mkfifo "$work/in" "$work/out" || fail setup "mkfifo"
-"$MIRA" mcp --course compute --context "$CTX" <"$work/in" >"$work/out" 2>"$work/mcp.log" &
+"$MIRA" mcp --course compute ${CTX:+--context "$CTX"} <"$work/in" >"$work/out" 2>"$work/mcp.log" &
 pid=$!
 # Same order as the redirections above, or both sides block.
 exec 3>"$work/in" 4<"$work/out"

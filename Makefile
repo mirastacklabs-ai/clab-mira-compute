@@ -32,7 +32,8 @@ MIRA_GRAFANA_PORT ?= 13003
 WIKI_REF   ?= v$(VERSION)
 # The lab the GUI and tutor helpers use.
 LAB ?= m1
-CTX ?= colima-mira-lab
+# Empty on Linux: the helpers then use the same (unnamed) context as a plain `mira lab start`.
+CTX ?= $(if $(filter darwin,$(MIRA_OS)),colima-mira-lab)
 
 UID_GID := $(shell id -u):$(shell id -g)
 RUN      = $(DOCKER) run --rm --user $(UID_GID) -v "$(CURDIR)":/w -w /w
