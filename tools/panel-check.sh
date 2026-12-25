@@ -2,9 +2,11 @@
 # SPDX-License-Identifier: Apache-2.0
 # usage: panel-check.sh <lab>   (m4 or m4-load-vs-cpu), with that lab freshly started (fault in place).
 # Starts `mira lab panel`, checks its API before and after `lab solution --apply`, then stops the panel.
-# The lab is left solved. Env: MIRA (.dev/mira), MIRA_LAB_HOME, MIRA_DOCKER_CONTEXT, DOCKER (runs jq), PORT (13101).
+# The lab is left solved. Env: MIRA (.dev/mira), MIRA_LAB_HOME, CTX or MIRA_DOCKER_CONTEXT, DOCKER (runs jq), PORT (13101).
 set -eu
-lab=${1:?usage: panel-check.sh <lab>}
+lab=${1:-${LAB:-}}
+[ -n "$lab" ] || { echo "usage: panel-check.sh <lab>"; exit 2; }
+[ -z "${CTX:-}" ] || export MIRA_DOCKER_CONTEXT="$CTX"
 alias=${lab%%-*}
 root=$(cd "$(dirname "$0")/.." && pwd)
 MIRA=${MIRA:-$root/.dev/mira}

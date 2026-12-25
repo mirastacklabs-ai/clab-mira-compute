@@ -2,14 +2,15 @@
 # SPDX-License-Identifier: Apache-2.0
 # usage: dash-check.sh <lab>   (m4 or m4-load-vs-cpu), with that lab running with telemetry.
 # Every query of the overview board and the lab's board must return a series within 60 s through Grafana.
-# Env: MIRA (.dev/mira), MIRA_LAB_HOME, MIRA_DOCKER_CONTEXT, DOCKER (runs jq), LAB_DOCKER (where the lab runs).
+# Env: MIRA (.dev/mira), MIRA_LAB_HOME, CTX or MIRA_DOCKER_CONTEXT, DOCKER (runs jq), LAB_DOCKER (where the lab runs).
 set -eu
-lab=${1:?usage: dash-check.sh <lab>}
+lab=${1:-${LAB:-}}
+[ -n "$lab" ] || { echo "usage: dash-check.sh <lab>"; exit 2; }
+[ -z "${CTX:-}" ] || export MIRA_DOCKER_CONTEXT="$CTX"
 alias=${lab%%-*}
 root=$(cd "$(dirname "$0")/.." && pwd)
 MIRA=${MIRA:-$root/.dev/mira}
 DOCKER=${DOCKER:-docker --context colima}
-LAB_DOCKER=${LAB_DOCKER:-docker${MIRA_DOCKER_CONTEXT:+ --context $MIRA_DOCKER_CONTEXT}}
 JQ_IMAGE=${JQ_IMAGE:-ghcr.io/jqlang/jq:1.8.1@sha256:4f34c6d23f4b1372ac789752cc955dc67c2ae177eb1b5860b75cdc5091ce6f91}
 
 fail() { echo "FAIL: dash-check $alias: $*"; exit 1; }
@@ -21,6 +22,7 @@ board=$root/dashboards/$alias.json
 status=$("$MIRA" lab status --json) || fail "mira lab status failed"
 id=$(printf '%s' "$status" | jq_ -r '.lab')
 url=$(printf '%s' "$status" | jq_ -r '.grafana_url // empty')
+LAB_DOCKER=${LAB_DOCKER:-docker --context $(printf '%s' "$status" | jq_ -r '.context')}
 case $id in "$alias"-*) ;; *) fail "the running lab is $id" ;; esac
 [ -n "$url" ] || fail "lab $id runs without telemetry"
 

@@ -1,9 +1,11 @@
 #!/bin/sh
 # SPDX-License-Identifier: Apache-2.0
 # usage: video-urls.sh <lab>   Prints the URLs to open for a recording of the running lab.
-# Env: MIRA (.dev/mira), MIRA_LAB_HOME, MIRA_DOCKER_CONTEXT.
+# Env: MIRA (.dev/mira), MIRA_LAB_HOME, CTX or MIRA_DOCKER_CONTEXT.
 set -eu
-lab=${1:?usage: video-urls.sh <lab>}
+lab=${1:-${LAB:-}}
+[ -n "$lab" ] || { echo "usage: video-urls.sh <lab>"; exit 2; }
+[ -z "${CTX:-}" ] || export MIRA_DOCKER_CONTEXT="$CTX"
 alias=${lab%%-*}
 root=$(cd "$(dirname "$0")/.." && pwd)
 MIRA=${MIRA:-$root/.dev/mira}
