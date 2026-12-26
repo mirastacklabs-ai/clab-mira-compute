@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 id: compute
 title: Linux Compute
-version: 0.2.0
+version: 0.2.1
 core: ">=0.3.0"
 requires: []
 teacher: teacher/instructions.md

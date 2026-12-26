@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1
+
+Needs mira-lab-core 0.3.0 or newer.
+
+### Fixed
+
+- M5 docs: equal weights is kernel-dependent. The checks and thresholds are unchanged.
+- The node image is tagged `0.2.1`. It is built from the same Dockerfile as `0.2.0`.
+
 ## 0.2.0
 
 Needs mira-lab-core 0.3.0 or newer. On 0.2.0, stay on course 0.1.0.

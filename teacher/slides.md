@@ -252,7 +252,7 @@ Speaker notes are the blockquotes. In M1–M7 show slides 1–2 before the lab a
 - Or move batch to another CPU
 - Batch keeps running and keeps getting CPU
 
-> Equal weights give stretch about 5: equal share is not priority.
+> Equal weights: stretch about 5 on kernel 7.3, 8 CPUs; about 1 on 6.8, 4 CPUs. Measure.
 
 ### 5. Caps and idle
 
