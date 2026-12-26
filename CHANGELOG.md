@@ -1,11 +1,15 @@
 # Changelog
 
-## Unreleased
+## 0.2.2
+
+Needs mira-lab-core 0.3.0 or newer.
 
 ### Fixed
 
+- M8 docs: whether equal weights or weight 10 is enough is kernel-dependent. The checks and thresholds are unchanged.
 - The M5 and M8 solution steps take the best read over 30 s, so a single spike on a CI runner can't fail the replay.
   The learner's check is unchanged.
+- The node image is tagged `0.2.2`. It is built from the same Dockerfile as `0.2.1`.
 
 ## 0.2.1
 

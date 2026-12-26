@@ -157,7 +157,7 @@ Time for a probe instance to stop. Broken: 99999 (no clean exit). Fixed: 1114 to
 
 **Ask:** "The api needs little CPU. What could still make it wait, and how would you see that waiting?"
 
-**Misconceptions:** "There are free CPUs, so CPU is not the problem." "Equal weights are enough." "`chrt -i` on the
+**Misconceptions:** "There are free CPUs, so CPU is not the problem." "Equal weights are enough" (they are on some kernels and CPU counts, but rank neither group; measure). "`chrt -i` on the
 other job fixes it." Taking a good SLO number as proof of this fix.
 
 **Ladder:**
@@ -176,7 +176,18 @@ other job fixes it." Taking a good SLO number as proof of this fix.
 The service's p99 stretch over its last 1000 requests, the best read in 30 s (it stops at the first at or below 1.5),
 so one host stall does not fail a good fix. `NA` if there is no read with 500 requests in the window.
 
-Measured in CI (run 51828739009):
+How far the batch group's weight must drop depends on the kernel's scheduler and the CPU count.
+
+Measured on colima-mira-lab (arm64, kernel 6.8.0-117, 4 CPUs), 5 fresh starts per weight, all three faults injected,
+the other two fixed:
+
+| Batch weight | p99 stretch (`t3-p99`) | good_pct (`t4-slo`) | wait / run | Passes t3 and t4 |
+|---|---|---|---|---|
+| 100 (equal) | 1.00 in 5 of 5 | 100.0 | 0.98 to 1.02 | yes |
+| 10 | 1.00 in 5 of 5 | 100.0 | 0.08 to 0.11 | yes |
+| 1 (solution) | 1.00 in 5 of 5 | 100.0 | 0.00 to 0.02 | yes |
+
+Measured in CI (run 51828739009); the architecture is given where it was recorded:
 
 | Setting | p99 stretch | Passes t3 | Passes t4 |
 |---|---|---|---|
@@ -253,7 +264,7 @@ Measured in CI (run 51828739009); `wx` is wait time / run time per second over t
 | neighbour fixed, t1 or t2 not | 0.0 | not recorded |
 | all fixed, weight 1 or moved job (amd64 x8, arm64 x3) | 92.7 to 93.0 | max 0.02 to 0.26 |
 | weight 100 (equal), amd64 | passes | about 0.03 |
-| weight 100 (equal), arm64 local run | fails | 3.0 to 3.7 |
+| weight 100 (equal), arm64 local run, kernel 7.3 (not CI) | fails | 3.0 to 3.7 |
 
 The solution step ends at about 255 s with 92.7 to 93.0 because the window still holds samples from before the
 fixes. On arm64 it reads 100 once they have aged out. `/run/m8/slo.wx` logs `<epoch> <ratio>` for the last 300
@@ -320,8 +331,8 @@ The sources in `/root/m8-troubleshooting-src` and the launchers in `/usr/local/b
 - A `3000 10000` cap may pass on one start and fail on the next, because its period equals the service's.
 - `chrt -i` on the batch job's threads changes nothing that matters: the group keeps its weight. `chrt -f 1` on the
   api is a real fix: it passes t3 and t4.
-- t3 is the gate for the neighbour fix, t4 for holding it. On some hosts, weight 10 or equal weights pass t4 but fail
-  t3: lower the weight to 1, or move the job. Weight 5 is borderline in m8.
+- t3 is the gate for the neighbour fix, t4 for holding it. Depending on kernel and CPU count, weight 10 or equal weights
+  pass both (6.8, 4 CPUs) or fail t3 (CI): then lower the weight to 1, or move the job. Weight 5 was borderline in CI.
 - Killing and restarting the monitor empties
   the window and costs another 5 minutes.
 - `mira lab reset` restores all three faults.
