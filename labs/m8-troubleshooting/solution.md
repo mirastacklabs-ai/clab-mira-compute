@@ -49,8 +49,11 @@ echo 1 > /sys/fs/cgroup/batch/cpu.weight
 `m5-batch` shares a CPU with `m5-api` and its cgroup has weight 10000 against 100 (M5). Weight 1 passes, as
 does moving the job to another CPU with `taskset -a -pc 3 "$(pgrep -x m5-batch)"`.
 
-Not enough: weight 100 (equal shares are not priority); weight 10 can fail t3 and 5 is borderline; `chrt -i` on the
-job's threads (the group keeps its weight).
+How far the batch group's weight must drop depends on the kernel's scheduler and the CPU count. On kernel 6.8 with
+4 CPUs (arm64), weight 100 (equal shares) and weight 10 both passed t3 and t4; in CI on amd64, weight 100 missed t3.
+Measure it on your machine.
+
+Not enough: `chrt -i` on the job's threads (the group keeps its weight).
 A cap such as `echo "3000 10000" > cpu.max` is not reliable: its period equals the API's.
 
 ## Task 4: Hold the SLO and report
