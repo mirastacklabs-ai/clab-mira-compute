@@ -139,9 +139,15 @@ right after the change, before the window has refreshed.
 
 **Details:**
 
-Passes at 1.5 or less. It waits for the service to rewrite `/run/m5/stats`, so a hand-written file or a stopped
-service gives `NA`, as does a window of fewer than 500 requests. Values are in the table: worst fixed 1.00, best
-broken 522 on kernel 7.3 and 106 on 6.8.
+Passes at 1.5 or less: the lowest p99 read in 30 s, stopping at the first at or below 1.5, so a failing check takes
+about 30 s. One disturbance on the host stays in the 1000-request window for about 10 s and would fail a single
+reading. It waits for the service to rewrite `/run/m5/stats`, so a hand-written file or a stopped service gives
+`NA`, as does a window of fewer than 500 requests. A setting that reads near the line (a `cpu.max` cap) passes if
+any reading in the 30 s is at or below 1.5.
+
+Measured on CI (kernel 7.0, 4 CPUs, amd64 and arm64, 10 runners each): fixed with weight 1, 3600 readings from 1.00
+to 1.05; fault, 600 readings from 148 to 178. Rare single spikes of fixed runs (6.87 once) were seen in earlier CI
+runs. On the other kernels: worst fixed 1.00, best broken 522 on 7.3 and 106 on 6.8.
 
 ### t2-batch
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- M5 `t2-p99` takes the lowest p99 read in 30 s, as M8 `t3-p99` does, so one short host disturbance no longer fails
+  a fixed lab. The threshold is unchanged. The M5 and M8 solution steps use the same reading.
+
 ## 0.2.1
 
 Needs mira-lab-core 0.3.0 or newer.

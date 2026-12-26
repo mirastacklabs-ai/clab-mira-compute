@@ -38,9 +38,10 @@ checks:
       - "A process names its cgroup in /proc/<pid>/cgroup; the matching directory under /sys/fs/cgroup holds its cpu.weight."
   - id: t2-p99
     task: t2
-    desc: the api's p99 stretch is at most 1.5
+    desc: the api's p99 stretch is at most 1.5 (best read in 30 s)
     node: node
-    cmd: sh /opt/lab/check-p99.sh
+    cmd: sh /opt/lab/check-p99-hold.sh
+    timeout: 45s
     expect:
       number: {regex: '^p99_stretch=([0-9.]+)', op: "<=", value: 1.5}
     hints:
@@ -65,4 +66,4 @@ solution:
     node: node
     timeout: 90s
     cmd: |-
-      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && for i in $(seq 1 30); do sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}' && break; sleep 1; done; sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}'
+      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && v=$(sh /opt/lab/check-p99-hold.sh) && echo "$v" | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}' || { echo "$v stats=[$(cat /run/m5/stats)] batch_weight=$(cat /sys/fs/cgroup/batch/cpu.weight)"; ps -eo pid,psr,stat,pcpu,comm | grep m5-; exit 1; }

@@ -136,7 +136,7 @@ solution:
     node: node
     timeout: 90s
     cmd: |-
-      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && ok() { sh /opt/lab/check-p99.sh | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}'; } && for i in $(seq 1 60); do ok && break; sleep 1; done; ok
+      echo 1 > /sys/fs/cgroup/batch/cpu.weight && sleep 12 && v=$(sh /opt/lab/check-p99-hold.sh) && echo "$v" | awk -F= '$2 != "NA" && $2 <= 1.5 {ok=1} END {exit !ok}' || { echo "$v stats=[$(cat /run/m5/stats)] batch_weight=$(cat /sys/fs/cgroup/batch/cpu.weight)"; exit 1; }
   - task: t4
     node: node
     timeout: 600s
