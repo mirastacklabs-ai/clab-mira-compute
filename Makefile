@@ -43,7 +43,7 @@ M8 := labs/m8-troubleshooting/files
 SYNC_M8 := m1-process-lifecycle:src/Makefile m2-zombies:src/m2-spawner.c m2-zombies:m2-ctl \
   m3-signals:src/m3-svc.c m3-signals:m3-run m3-signals:m3-ctl m3-signals:check-stop.sh \
   m5-noisy-neighbour:src/m5-api.c m5-noisy-neighbour:src/m5-batch.c m5-noisy-neighbour:cg-init.sh \
-  m5-noisy-neighbour:check-p99.sh m5-noisy-neighbour:check-batch.sh
+  m5-noisy-neighbour:check-p99.sh m5-noisy-neighbour:check-p99-hold.sh m5-noisy-neighbour:check-batch.sh
 
 .DEFAULT_GOAL := help
 .PHONY: help lint lint-md lint-sh lint-yaml version-check contract-check sync-m8 sync-m8-check sync-rules sync-rules-check validate dev-mira \

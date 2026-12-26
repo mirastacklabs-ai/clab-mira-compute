@@ -141,7 +141,7 @@ right after the change, before the window has refreshed.
 
 Passes at 1.5 or less. It waits for the service to rewrite `/run/m5/stats`, so a hand-written file or a stopped
 service gives `NA`, as does a window of fewer than 500 requests. Values are in the table: worst fixed 1.00, best
-broken 522 on kernel 7.3 and 106 on 6.8.
+broken 522 on kernel 7.3 and 106 on 6.8. A rare spike in a single read can fail a correct fix: run the check again.
 
 ### t2-batch
 

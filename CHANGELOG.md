@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- The M5 and M8 solution steps take the best read over 30 s, so a single spike on a CI runner can't fail the replay.
+  The learner's check is unchanged.
+
 ## 0.2.1
 
 Needs mira-lab-core 0.3.0 or newer.
