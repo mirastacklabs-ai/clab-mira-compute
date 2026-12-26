@@ -31,7 +31,11 @@ The p99 falls to about 1.0 and the batch job still gets about 80% of the CPU, be
 A weight up to 10 also passes, as does moving the job to another CPU with
 `taskset -a -pc 2 "$(pgrep -x m5-batch)"`.
 
-Not enough: weight 100 (equal shares are not priority); `chrt -i` on the job's threads (the policy acts inside its
+How far the batch group's weight must drop depends on the kernel's scheduler and the CPU count. On kernel 7.3 with
+8 CPUs, weight 100 (equal shares) missed the target; on kernel 6.8 with 4 CPUs, equal weights already met it (once
+on the limit after a fresh start). Measure it on your machine.
+
+Not enough: `chrt -i` on the job's threads (the policy acts inside its
 group, and the group keeps weight 10000); a cap with a long period such as `echo "50000 100000" > cpu.max` (the job
 still runs for 50 ms at a stretch). A 10 ms period such as `3000 10000` is not reliable: the period equals the
 service's, so it depends on how the two timers happen to line up.

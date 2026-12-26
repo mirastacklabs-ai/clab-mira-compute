@@ -55,8 +55,26 @@ setting. `batch_cpu_ms` is per 2 s. amd64 has not been measured.
 | `chrt -i`, weight 10000 | 550 to 720 | 1990 to 2000 | no |
 | moved to CPU 2 | 1.00 | 1530 to 1560 | yes |
 
+Measured on colima-mira-lab (arm64, kernel 6.8.0-117, 4 CPUs):
+
+| Batch setting | p99 stretch | Passes t2 |
+|---|---|---|
+| weight 10000 (fault) | 106 to 117 | no |
+| weight 1000 | 12.49 | no |
+| weight 300 | 5.49 | no |
+| weight 200 | 4.49 | no |
+| weight 150 | 2.50 | no |
+| weight 120 | 1.00 | yes |
+| weight 100 (equal) | 1.00 in 10 of 10 readings over 5 rounds; 1.50 on one other fresh start | mostly |
+| weight 1 (solution), batch keeps 79.7% | 1.00 | yes |
+| `chrt -a -i`, weight 10000 | 107 to 109 | no |
+
+How far the batch group's weight must drop depends on the kernel's scheduler and the CPU count: equal weights failed
+on 7.3 with 8 CPUs and mostly met the target on 6.8 with 4. Have the learner measure it. On the fresh start that read
+1.50, `lab check` failed `t2-p99` once.
+
 The original design expected equal weights to give about 2, a fixed p99 of 1.05 to 1.2 and a broken p99 in the
-tens. The values above replace those.
+tens. The measurements above replace those.
 
 ### t1-diag
 
@@ -102,7 +120,8 @@ wait time of the thread) and `cat /sys/fs/cgroup/batch/cpu.stat`. For a `cpu.max
 
 **Ask:** "Both groups want the CPU. With their two weights, what fraction does the service get? Is that enough?"
 
-**Misconceptions:** "Equal shares give the api priority." "`nice` or `chrt -i` on the batch job is enough": both act
+**Misconceptions:** "Equal shares give the api priority" (they can meet the target on some kernels and CPU counts, but
+rank neither group; measure). "`nice` or `chrt -i` on the batch job is enough": both act
 inside its group. "A cap is the same as a low share": a cap limits how much batch runs, not who runs first. Reading p99
 right after the change, before the window has refreshed.
 
@@ -122,7 +141,7 @@ right after the change, before the window has refreshed.
 
 Passes at 1.5 or less. It waits for the service to rewrite `/run/m5/stats`, so a hand-written file or a stopped
 service gives `NA`, as does a window of fewer than 500 requests. Values are in the table: worst fixed 1.00, best
-broken 522.
+broken 522 on kernel 7.3 and 106 on 6.8.
 
 ### t2-batch
 

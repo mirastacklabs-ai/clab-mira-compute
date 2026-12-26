@@ -4,6 +4,7 @@
 
 | compute | Needs `mira` (mira-lab-core) |
 |---|---|
+| 0.2.1 | 0.3.0 or later |
 | 0.2.0 | 0.3.0 or later |
 | 0.1.0 | 0.2.0 or later |
 

@@ -55,7 +55,7 @@ Checks: `t1-diag`, `t2-p99`, `t2-batch`. Results: `m5-diagnosis.txt`.
 |---|---|---|---|
 | Diagnosis (t1) | `hog_comm`, `hog_cgroup`, `hog_weight`, `shared_cpu` saved (`t1-diag`) | Shows how affinity and cgroup were found | Computes the expected shares (100 against 10000) before fixing |
 | Fix (t2) | p99 stretch at most 1.5 and batch at least 500 ms in 2 s (`t2-p99`, `t2-batch`) | Picks a fix and states its trade-off; reports p99 before and after | Compares weight, quota, idle and pinning with `cpu.stat` or p99 evidence |
-| Explanation | Says the batch job was taking the CPU | Says weights matter only under contention | Says why equal weights fail and why per-task policy does not rank cgroups |
+| Explanation | Says the batch job was taking the CPU | Says weights matter only under contention | Says why the weight needed depends on kernel and CPU count and why per-task policy does not rank cgroups |
 
 ## M6: `m6-syscall-tracing`
 
