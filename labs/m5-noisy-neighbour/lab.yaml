@@ -38,10 +38,9 @@ checks:
       - "A process names its cgroup in /proc/<pid>/cgroup; the matching directory under /sys/fs/cgroup holds its cpu.weight."
   - id: t2-p99
     task: t2
-    desc: the api's p99 stretch is at most 1.5 (best read in 30 s)
+    desc: the api's p99 stretch is at most 1.5
     node: node
-    cmd: sh /opt/lab/check-p99-hold.sh
-    timeout: 45s
+    cmd: sh /opt/lab/check-p99.sh
     expect:
       number: {regex: '^p99_stretch=([0-9.]+)', op: "<=", value: 1.5}
     hints:

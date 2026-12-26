@@ -4,8 +4,8 @@
 
 ### Fixed
 
-- M5 `t2-p99` takes the lowest p99 read in 30 s, as M8 `t3-p99` does, so one short host disturbance no longer fails
-  a fixed lab. The threshold is unchanged. The M5 and M8 solution steps use the same reading.
+- The M5 and M8 solution steps take the best read over 30 s, so a single spike on a CI runner can't fail the replay.
+  The learner's check is unchanged.
 
 ## 0.2.1
 
